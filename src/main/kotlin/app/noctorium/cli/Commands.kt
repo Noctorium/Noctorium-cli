@@ -65,6 +65,9 @@ object Commands {
         |      --port <n>                  (7300)
         |      --here-only                 only from this computer, not the network
         |      --no-open                   do not open a browser
+        |      --shell                     for a desktop window around it (Noctorium Electron, Tauri, GTK):
+        |                                  this computer only, no browser, one line "NOCTORIUM_READY <address>"
+        |                                  when it is up, and it stops when that window's end of stdin closes
         |  noctorium login [youtube|soundcloud]
         |      --from-desktop              copy the sign-in from Noctorium on this computer
         |      --phone                     YouTube Music: scan a code with the phone app
@@ -249,12 +252,14 @@ object Commands {
         var port = 7300
         var network = true
         var open = true
+        var shell = false
         var i = 0
         while (i < options.size) {
             when (options[i]) {
                 "--port", "-p" -> port = options.getOrNull(++i)?.toIntOrNull() ?: run { System.err.println("--port needs a number"); return 2 }
                 "--here-only", "--localhost" -> network = false
                 "--no-open" -> open = false
+                "--shell" -> { shell = true; network = false; open = false }
                 else -> { System.err.println("Unknown option ${options[i]}\n\n$usage"); return 2 }
             }
             i++
@@ -273,6 +278,16 @@ object Commands {
             return 1
         }
         val address = web.address!!
+        if (shell) {
+            // The window around it reads this one line, and opens the address in itself.
+            println("NOCTORIUM_READY ${web.localAddress}")
+            System.out.flush()
+            // When the window closes, or dies, its end of the pipe closes with it: nothing is left playing behind it.
+            Thread {
+                runCatching { while (System.`in`.read() >= 0) Unit }
+                kotlin.system.exitProcess(0)
+            }.apply { isDaemon = true; name = "shell-stdin" }.start()
+        }
         println()
         println("  ${out.accent("◉")} ${out.bold("Noctorium web player")} is on.")
         println()
