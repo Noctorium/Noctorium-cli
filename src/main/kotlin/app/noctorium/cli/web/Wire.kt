@@ -5,6 +5,7 @@ import app.noctorium.cli.AutoplayState
 import app.noctorium.cli.DesktopSignIn
 import app.noctorium.cli.cliVersion
 import app.noctorium.cli.tui.Settings
+import app.noctorium.account.Person
 import app.noctorium.core.AppState
 import app.noctorium.core.LinkState
 import app.noctorium.domain.Album
@@ -691,13 +692,43 @@ data class WConnect(
 )
 
 @Serializable
+data class WMember(val id: Long, val name: String, val avatar: String? = null, val host: Boolean)
+
+@Serializable
+data class WTogether(
+    val says: String,
+    val code: String? = null,
+    val link: String? = null,
+    val members: List<WMember> = emptyList(),
+    val isHost: Boolean = false,
+    val mayControl: Boolean = false,
+    val everyone: Boolean = true,
+    val busy: Boolean = false,
+    val message: String? = null,
+)
+
+@Serializable
 data class WSignIn(val state: String, val code: String? = null, val message: String? = null)
 
 @Serializable
 data class WNoctorium(val signedIn: Boolean, val name: String? = null, val email: String? = null, val streams: Long = 0, val hours: Double = 0.0, val message: String? = null, val deviceCode: String? = null, val deviceUrl: String? = null, val verifyWith: List<String>? = null, val verifyStrict: Boolean = false, val verified: List<String> = emptyList(),
     /** For the account page: the picture, which proofs a change asks for, which pictures can be borrowed, and a change on its way. */
     val avatar: String? = null, val hasPassword: Boolean = true, val twoStep: WTwoStep = WTwoStep(), val linked: WLinked = WLinked(),
-    val profileBusy: Boolean = false, val profileError: String? = null)
+    val profileBusy: Boolean = false, val profileError: String? = null,
+    /** From 0.46: what people find the account by, whether it is for its friends alone, and how many it has of each. */
+    val username: String? = null, val private: Boolean = false, val friends: Int = 0, val followers: Int = 0, val following: Int = 0)
+
+@Serializable
+data class WPerson(
+    val username: String, val name: String, val avatar: String? = null, val following: Boolean, val followsYou: Boolean, val friends: Boolean,
+    val line: String, val followLabel: String, val about: String,
+)
+
+@Serializable
+data class WPeople(
+    val query: String, val list: String, val searching: Boolean, val found: List<WPerson>, val opened: WPerson? = null,
+    val loading: Boolean, val nobody: String, val error: String? = null,
+)
 
 @Serializable
 data class WTwoStep(val totp: Boolean = false, val telegram: Boolean = false)
@@ -1026,6 +1057,16 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
         )
     }
 
+    fun together(): JsonElement {
+        val t = state.together.value
+        return wireJson.encodeToJsonElement(
+            WTogether(
+                t.says, t.code, t.link, t.view?.members.orEmpty().map { WMember(it.id, it.name, it.avatar, it.host) },
+                t.isHost, t.mayControl, t.view?.room?.everyone ?: true, t.busy, t.message,
+            ),
+        )
+    }
+
     fun signIn(): JsonElement = wireJson.encodeToJsonElement(
         when (val t = state.signInTransfer.value) {
             is AppState.SignInTransfer.Waiting -> WSignIn("waiting", code = t.code)
@@ -1043,8 +1084,16 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
                 a.user?.avatarUrl, a.user?.hasPassword ?: true,
                 WTwoStep(a.user?.twoStep?.totp == true, a.user?.twoStep?.telegram == true),
                 WLinked(a.user?.linked?.discord == true, a.user?.linked?.telegram == true),
-                a.profileBusy, a.profileError),
+                a.profileBusy, a.profileError,
+                a.user?.username, a.user?.private == true, a.user?.friends ?: 0, a.user?.followers ?: 0, a.user?.following ?: 0),
         )
+    }
+
+    private fun Person.wire() = WPerson(username, name, avatarUrl, following, followsYou, friends, line, followLabel, about)
+
+    fun people(): JsonElement {
+        val p = state.people.value
+        return wireJson.encodeToJsonElement(WPeople(p.query, p.list.code, p.searching, p.found.map { it.wire() }, p.opened?.wire(), p.loading, p.nobody, p.error))
     }
 
     /** The link pasted last, from this page or another, or in the terminal's search box. */
@@ -1062,8 +1111,10 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
         "lyrics" to ::lyrics,
         "downloads" to ::downloads,
         "connect" to ::connect,
+        "together" to ::together,
         "signIn" to ::signIn,
         "account" to ::account,
+        "people" to ::people,
         "link" to ::link,
     )
 }

@@ -115,6 +115,10 @@ object Settings {
         }
         tui.overlays.addLast(
             Overlay.Picker("Profile", buildList {
+                user.username?.let { mine ->
+                    add("Change username (@$mine)" to { ask("Your new username: 3 to 20 letters, numbers, dots or underscores.") { state.changeNoctoriumProfile("username", mapOf("username" to it.trim())) } })
+                    add((if (user.private) "Make your profile public" else "Make your profile private: friends only") to { state.changeNoctoriumProfile("privacy", mapOf("private" to (!user.private).toString())) })
+                }
                 add("Change name" to { ask("Your new name.") { state.changeNoctoriumProfile("name", mapOf("name" to it.trim())) } })
                 add("Change email" to { ask("Your new email address.") { email -> proved { state.changeNoctoriumProfile("email", it + ("email" to email.trim())) } } })
                 if (user.hasPassword) add("Change password" to {
@@ -845,6 +849,40 @@ object Settings {
      * page says; then, while it is on, what this computer is called and the other devices, and while it is off only
      * that it is; then the web player.
      */
+    /** People: finding and following others, and the listener's friends and followers. Enter on somebody says what can be done. */
+    private fun peopleRows(tui: Tui, user: app.noctorium.account.NoctoriumUser): List<Row> = buildList {
+        val state = tui.state
+        val people = state.people.value
+        add(Row.Header("People"))
+        add(Row.Note("You are @${user.username}, ${if (user.private) "private: friends only" else "public"}."))
+        add(
+            Row.Action("Find people", value = people.query.ifBlank { "by username or name" }, run = {
+                tui.overlays.addLast(Overlay.Prompt("Find people", "Their username or name.", people.query) { state.searchPeople(it) })
+            }),
+        )
+        app.noctorium.account.PeopleList.entries.forEach { list ->
+            add(Row.Action(list.label, value = user.count(list).toString(), tone = if (!people.searching && people.list == list) Row.Tone.ACCENT else Row.Tone.NORMAL, run = { state.showPeople(list) }))
+        }
+        people.error?.let { add(Row.Note(it, Row.Tone.WARN)) }
+        people.opened?.let { add(Row.Note("${it.name} ${it.line} — ${it.about}", Row.Tone.ACCENT)) }
+        if (people.loading) add(Row.Note("Looking…"))
+        people.found.forEach { person ->
+            add(
+                Row.Action("${person.name}  ${person.line}", value = person.followLabel, run = {
+                    tui.overlays.addLast(
+                        Overlay.Picker(person.name, buildList {
+                            add((if (person.following) "Stop following" else person.followLabel) to { state.followPerson(person) })
+                            add("See profile" to { state.openPerson(person.username) })
+                            if (person.followsYou) add("Remove from your followers" to { state.removeFollower(person) })
+                        }),
+                    )
+                }),
+            )
+        }
+        if (people.searching && !people.loading && people.found.isEmpty() && people.error == null) add(Row.Note(people.nobody))
+        add(Row.Gap)
+    }
+
     fun deviceRows(tui: Tui): List<Row> = buildList {
         val state = tui.state
         val connect = state.connect.value
@@ -888,6 +926,32 @@ object Settings {
         }
         add(Row.Gap)
 
+        val together = state.together.value
+        add(Row.Header("Listen together"))
+        add(Row.Note(together.says))
+        together.message?.let { add(Row.Note(it, Row.Tone.ACCENT)) }
+        val room = together.view
+        when {
+            room != null -> {
+                add(Row.Action("Room ${room.code}", value = "Enter copies its link", tone = Row.Tone.ACCENT, run = { state.copyRoomLink() }))
+                add(Row.Note(room.members.joinToString { if (it.host) "${it.name} (host)" else it.name }))
+                if (together.isHost) {
+                    add(Row.Action("Controls", value = if (room.room.everyone) "Everyone" else "Only you", run = { state.setRoomForEveryone(!room.room.everyone) }))
+                }
+                add(Row.Action("Leave the room", run = { state.leaveRoom() }))
+            }
+            !state.account.value.signedIn -> add(Row.Action("Sign in to your Noctorium account to make or join a room", value = "Enter opens Settings", run = { tui.go(Page.SETTINGS) }))
+            else -> {
+                add(Row.Action("Start a room", run = { if (!together.busy) state.startRoom() }))
+                add(
+                    Row.Action("Join a room", run = {
+                        tui.overlays.addLast(Overlay.Prompt("Join a room", "Its code, or its link.", "") { if (it.isNotBlank()) state.joinRoom(it) })
+                    }),
+                )
+            }
+        }
+        add(Row.Gap)
+        state.account.value.user?.takeIf { it.username != null }?.let { addAll(peopleRows(tui, it)) }
         add(Row.Header("The web player"))
         val address = tui.web?.address
         add(

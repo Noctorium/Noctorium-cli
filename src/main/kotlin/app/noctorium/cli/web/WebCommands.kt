@@ -1,5 +1,6 @@
 package app.noctorium.cli.web
 
+import app.noctorium.account.PeopleList
 import app.noctorium.bandcamp.BandcampGenre
 import app.noctorium.cli.DesktopSignIn
 import app.noctorium.core.AppState
@@ -290,6 +291,10 @@ class WebCommands(
             "playOn" -> state.connect.value.devices.firstOrNull { it.id == command.string("id") }?.let(state::playOn) ?: return "That device is gone"
             "bringBack" -> state.bringPlaybackBack()
             "stopControlling" -> state.stopControlling()
+            "startRoom" -> state.startRoom()
+            "joinRoom" -> state.joinRoom(command.string("code") ?: return "Which room?")
+            "leaveRoom" -> state.leaveRoom()
+            "roomForEveryone" -> state.setRoomForEveryone(command.bool("on") ?: return "On or off?")
             "checkUpdates" -> checkForUpdates()
 
             // --- Accounts ---
@@ -385,8 +390,18 @@ class WebCommands(
                 if (state.account.value.verification != null) state.sendNoctoriumTelegramCode() else state.sendNoctoriumProfileTelegramCode()
             "noctoriumProfile" -> state.changeNoctoriumProfile(
                 command.string("action") ?: return "No action",
-                listOf("name", "email", "password", "current", "code", "confirm").mapNotNull { key -> command.string(key)?.let { key to it } }.toMap(),
+                listOf("name", "email", "password", "current", "code", "confirm", "username", "private").mapNotNull { key -> command.string(key)?.let { key to it } }.toMap(),
             )
+            "peopleSearch" -> state.searchPeople(command.string("query").orEmpty())
+            "peopleList" -> state.showPeople(PeopleList.entries.firstOrNull { it.code == command.string("list") } ?: return "No such list")
+            "personOpen" -> state.openPerson(command.string("username") ?: return "Who?")
+            "personClose" -> state.closePerson()
+            "personFollow", "personRemove" -> {
+                // As they are shown here, so a press on a stale page does what its button said or nothing.
+                val shown = state.people.value
+                val person = (shown.found + listOfNotNull(shown.opened)).firstOrNull { it.username == command.string("username") } ?: return "They are not shown any more"
+                if (command.string("type") == "personRemove") state.removeFollower(person) else state.followPerson(person)
+            }
             "noctoriumAvatar" -> state.uploadNoctoriumAvatar(
                 runCatching { java.util.Base64.getDecoder().decode(command.string("jpegBase64").orEmpty()) }.getOrNull()?.takeIf { it.isNotEmpty() }
                     ?: return "Not a picture",
