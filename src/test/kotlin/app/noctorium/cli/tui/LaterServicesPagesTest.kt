@@ -106,7 +106,7 @@ class LaterServicesPagesTest {
         assertEquals("Not signed in: Enter says how", action(tui, "appleMusic").value)
         assertEquals("Optional: the web player's is used", action(tui, "appleMusicToken").value)
         assertEquals("Not set", action(tui, "deezer").value)
-        assertEquals("Needs a Tidal app of your own first", action(tui, "tidal").value)
+        assertEquals("Not connected: Enter signs in", action(tui, "tidal").value)
         assertEquals("Not set: Enter gives its client id and secret", action(tui, "tidalApp").value)
         assertEquals(TidalAuth.redirectUri(), action(tui, "tidalRedirect").value)
         val shown = frame(tui, "signed-out", h = 120).joinToString("\n")
@@ -128,10 +128,10 @@ class LaterServicesPagesTest {
         waitFor { state.settings.value.appleMusic.message?.startsWith("That is not an Apple Music sign-in") == true }
         assertFalse(state.settings.value.appleMusic.connected)
 
-        // Deezer: a profile asked for at once; Tidal: the app to set up first, with the dashboard and the address.
+        // Deezer: a profile asked for at once; Tidal: an app of your own, with the dashboard and the address.
         action(tui, "deezer").run()
         assertEquals("Deezer", assertIs<Overlay.Prompt>(tui.overlays.removeLast()).title)
-        action(tui, "tidal").run()
+        action(tui, "tidalApp").run()
         val app = assertIs<Overlay.Picker>(tui.overlays.last())
         assertEquals("Your own Tidal app", app.title)
         assertEquals(listOf("Its client id and secret…", "Copy the redirect address to register", "Open Tidal's developer dashboard"), app.options.map { it.first })
@@ -153,8 +153,7 @@ class LaterServicesPagesTest {
         val secret = assertIs<Overlay.Prompt>(tui.overlays.last())
         assertTrue(secret.secret, "the secret was to be hidden as it is typed")
         tui.press(Input.Key(Keys.ENTER))
-        waitFor { state.settings.value.tidal.configured }
-        assertTrue(state.settings.value.tidal.ownApp)
+        waitFor { state.settings.value.tidal.ownApp }
         assertEquals("Not connected: Enter signs in", action(tui, "tidal").value)
         assertEquals("Yours", action(tui, "tidalApp").value)
         frame(tui, "tidal-own-app", h = 120)
@@ -187,7 +186,7 @@ class LaterServicesPagesTest {
         Settings.overSsh = { true }
         val (state, tui) = open(signedIn = false)
         state.configureTidalApplication("made-up-client-id", "")
-        waitFor { state.settings.value.tidal.configured }
+        waitFor { state.settings.value.tidal.ownApp }
         val rows = Settings.rows(tui)
         val at = rows.indexOfFirst { it is Row.Action && it.id == "tidal" }
         val note = assertIs<Row.Note>(rows[at + 1])

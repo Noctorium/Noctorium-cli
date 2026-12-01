@@ -78,7 +78,8 @@ class LaterServicesWebTest {
         assertEquals("", deezer.text("profileId"))
         assertFalse(deezer.flag("found"))
         val tidal = part("tidal")
-        assertFalse(tidal.flag("configured"))
+        assertTrue(tidal.flag("configured"), "Noctorium's own app signs in")
+        assertFalse(tidal.flag("ownApp"))
         assertEquals(TidalAuth.redirectUri(), tidal.text("redirectUri"))
         assertEquals("https://developer.tidal.com/dashboard", tidal.text("developerPortal"))
 
@@ -129,23 +130,17 @@ class LaterServicesWebTest {
     }
 
     @Test
-    fun `a Tidal app is given and taken back from the page, and signing in without one says what to do`() {
-        assertNull(run("tidal"))
-        waitFor { part("tidal").text("message")?.contains("developer.tidal.com") == true }
-        assertFalse(part("tidal").flag("connecting"))
-        assertTrue(bridge.opened.isEmpty(), "something was opened: ${bridge.opened}")
-
+    fun `a Tidal app is given and taken back from the page`() {
         assertNull(run("tidalApp", "clientId" to "made-up-client-id", "secret" to "made-up-secret"))
-        waitFor { part("tidal").flag("configured") }
+        waitFor { part("tidal").flag("ownApp") }
         val tidal = part("tidal")
-        assertTrue(tidal.flag("ownApp"))
         assertTrue(tidal.flag("readsCatalogue"), "with its secret, Tidal is searched signed out")
         assertFalse(tidal.flag("connected"))
         assertEquals("made-up-client-id", credentials.get("tidal.client_id"))
         assertEquals("made-up-secret", credentials.get("tidal.client_secret"))
 
         assertNull(run("tidalApp", "clientId" to "", "secret" to ""))
-        waitFor { !part("tidal").flag("configured") }
+        waitFor { !part("tidal").flag("ownApp") }
         assertNull(credentials.get("tidal.client_id"))
         assertEquals("No client id", run("tidalApp"))
 

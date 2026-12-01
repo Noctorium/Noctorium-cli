@@ -31,7 +31,7 @@ class ServicesPagesTest {
         more = listOf(SpotifyStandIn.Provider(), VkStandIn.Provider()),
         preferences = NoctoriumPreferences(
             bandcampUsername = BandcampStandIn.FAN,
-            spotifyCanPlay = true,
+            spotifyClientId = "0123456789abcdef0123456789abcdef", spotifyCanPlay = true,
             spotifyPlayback = SpotifyPlayback.ON_SPOTIFY,
             vkAccountName = VkStandIn.ACCOUNT,
         ),

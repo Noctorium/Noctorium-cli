@@ -543,10 +543,10 @@ object Commands {
     }
 
     /**
-     * `noctorium login tidal`: Tidal's own sign-in page, in the browser on this computer, through a Tidal app of the
-     * listener's own -- its client id given once with `--client-id`, and its secret with `--secret` for the catalogue
-     * to be searched signed out, both kept in the credential store after that. Noctorium has no Tidal app of its own
-     * yet (see TidalApplication).
+     * `noctorium login tidal`: Tidal's own sign-in page, in the browser on this computer, through Noctorium's Tidal
+     * app or one of the listener's own -- its client id given once with `--client-id`, and its secret with `--secret` for the catalogue
+     * to be searched signed out, both kept in the credential store after that (see
+     * TidalApplication).
      *
      * Tidal sends its answer to 127.0.0.1 on this computer, as Spotify does, so the browser has to be on this one --
      * not on a machine this terminal is reached from over ssh, which is said before anything opens.
@@ -572,12 +572,12 @@ object Commands {
             }
             val tidal = state.settings.value.tidal
             if (!tidal.configured) {
-                println("  ${out.warn("!")} ${tidal.message ?: "Tidal needs an app to sign in through, and Noctorium has none of its own yet."}")
+                println("  ${out.warn("!")} ${tidal.message ?: "Tidal needs an app to sign in through."}")
                 println("    Register a free one at ${TidalApplication.DEVELOPER_PORTAL}, with ${tidal.redirectUri} among its redirect URIs, then:")
                 println("    noctorium login tidal --client-id <its client id> --secret <its secret>")
                 return 1
             }
-            println(out.dim("  Your Tidal app's redirect URIs need ${tidal.redirectUri} among them, exactly as written."))
+            if (tidal.ownApp) println(out.dim("  Your Tidal app's redirect URIs need ${tidal.redirectUri} among them, exactly as written."))
             if (TerminalBridge.overSsh()) {
                 Settings.TIDAL_OVER_SSH.forEach { paragraph -> wrapWords(paragraph, 96).forEach { println("  ${out.warn(it)}") } }
             }

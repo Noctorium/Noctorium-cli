@@ -1421,7 +1421,7 @@ object Settings {
     }
 
     /**
-     * Tidal: its own sign-in page, through a Tidal app of the listener's own until Noctorium has one -- registered,
+     * Tidal: its own sign-in page, through Noctorium's Tidal app or one of the listener's own -- registered,
      * free, at developer.tidal.com, with the redirect address here among its redirect URIs. Tidal sends its answer to
      * that address, 127.0.0.1 on this computer, so the browser has to be on this one; over ssh that is said first.
      */

@@ -38,7 +38,7 @@ class ServicesWebTest {
         parts,
         engine,
         more = listOf(SpotifyStandIn.Provider(), VkStandIn.Provider()),
-        preferences = NoctoriumPreferences(spotifyCanPlay = true, spotifyPlayback = SpotifyPlayback.ON_SPOTIFY),
+        preferences = NoctoriumPreferences(spotifyClientId = "0123456789abcdef0123456789abcdef", spotifyCanPlay = true, spotifyPlayback = SpotifyPlayback.ON_SPOTIFY),
     )
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val commands = WebCommands(state, engine, scope) {}

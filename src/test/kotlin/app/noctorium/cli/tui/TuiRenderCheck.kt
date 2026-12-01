@@ -766,7 +766,7 @@ class TuiRenderCheck {
             write(folder, "later-tidal-app", tui)
             tui.overlays.clear()
             state.configureTidalApplication("made-up-client-id", "")
-            waitFor(5_000) { state.settings.value.tidal.configured }
+            waitFor(5_000) { state.settings.value.tidal.ownApp }
             Settings.overSsh = { true }
             SettingsIndex.jump(tui, "tidal")
             write(folder, "later-tidal-over-ssh", tui)
