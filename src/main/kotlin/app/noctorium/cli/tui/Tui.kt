@@ -619,8 +619,8 @@ class Tui(
                     KeyAction.STOP -> stop()
                     KeyAction.STOP_AFTER -> toggleStopAfter()
                     KeyAction.BOOSTER -> overlays.addLast(VolumePanel(booster = true))
-                    KeyAction.VOLUME_UP -> state.setVolume((playback.volume + .05f).coerceAtMost(1f))
-                    KeyAction.VOLUME_DOWN -> state.setVolume((playback.volume - .05f).coerceAtLeast(0f))
+                    KeyAction.VOLUME_UP -> state.setVolume(state.settings.value.preferences.volumeLook.stepped(playback.volume, 1))
+                    KeyAction.VOLUME_DOWN -> state.setVolume(state.settings.value.preferences.volumeLook.stepped(playback.volume, -1))
                     KeyAction.MUTE -> state.toggleMute()
                     KeyAction.SHUFFLE -> { state.toggleShuffle(); toast(if (!state.queue.state.value.shuffleEnabled) "Shuffle off" else "Shuffle on") }
                     KeyAction.REPEAT -> {

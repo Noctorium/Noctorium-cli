@@ -114,7 +114,7 @@ object PlayerBar {
                     append(track.provider.badge())
                     // Spotify's own app is playing it, wherever that is: the sound is not coming from here.
                     if (NowPlaying.playsOnSpotify(tui, track)) append("  on Spotify")
-                    if (liked) append("  ♥")
+                    if (liked) append("  ${tui.likeMark(true)}")
                     preferences.playbackSpeed.takeIf { it != 1f }?.let { append("  ${Settings.speedName(it)}") }
                     val moon = tui.glyphs.sleep
                     tui.state.sleepTimerRemainingMs.value?.let { append("  $moon ${formatTime(it)}") }
@@ -123,8 +123,8 @@ object PlayerBar {
                 }
                 canvas.write(left, inner + 2, note, p.badgeColour(track.provider), bg, BOLD, max = infoWidth)
                 if (liked) {
-                    val heart = note.indexOf('♥')
-                    if (heart >= 0) canvas.set(left + heart, inner + 2, "♥", p.accent, bg, BOLD)
+                    val heart = if (liked) note.lastIndexOf(tui.likeMark(true)) else -1
+                    if (heart >= 0) canvas.set(left + heart, inner + 2, tui.likeMark(true), p.accent, bg, BOLD)
                 }
             }
         }

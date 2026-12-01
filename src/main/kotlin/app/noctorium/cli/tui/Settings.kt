@@ -1,5 +1,14 @@
 package app.noctorium.cli.tui
 
+import app.noctorium.settings.themeColours
+import app.noctorium.settings.offeredThemes
+import app.noctorium.settings.WholeLook
+import app.noctorium.settings.VolumeStyle
+import app.noctorium.settings.VolumeShape
+import app.noctorium.settings.VolumeLook
+import app.noctorium.settings.ThemeMode
+import app.noctorium.settings.ThemeCode
+import app.noctorium.settings.LikeIcon
 import app.noctorium.bandcamp.BandcampGenre
 import app.noctorium.cli.CliHome
 import app.noctorium.cli.DesktopSignIn
@@ -256,6 +265,63 @@ object Settings {
                 id = "settings-button",
             ),
         )
+        // Whole looks, the day and the night, and the listener's own themes: shared with every Noctorium on this account.
+        add(
+            Row.Action("Looks", value = "Choose one", detail = "Theme, bars, seek bar, volume and lyrics together", run = {
+                val looks = WholeLook.BUILT_IN + preferences.savedLooks
+                val undo = if (preferences.lookBefore == null) emptyList() else listOf("Undo the last look" to { state.undoLook() })
+                tui.overlays.addLast(
+                    Overlay.Picker(
+                        "Looks",
+                        undo + looks.map { look -> look.name to { state.wearLook(look) } } +
+                            listOf("Keep how it looks now…" to { tui.overlays.addLast(Overlay.Prompt("Keep this look", "A name for it.") { if (it.isNotBlank()) state.saveLook(it) }) }),
+                    ),
+                )
+            }, id = "looks"),
+        )
+        val both = preferences.dayAndNight
+        add(
+            // A terminal does not say whether the system is dark, so only the clock turns it here.
+            Row.Action("Day and night", value = if (both.mode == ThemeMode.SYSTEM) "With the system (elsewhere)" else both.mode.displayName, detail = both.mode.description, step = { by ->
+                state.updateDayAndNight { copy(mode = cycle(listOf(ThemeMode.ONE, ThemeMode.CLOCK), mode, by)) }
+            }, id = "dayAndNight"),
+        )
+        if (both.mode != ThemeMode.ONE) {
+            add(Row.Action("By day", value = themeName(both.day), step = { by -> state.updateDayAndNight { copy(day = cycle(offeredThemes, day, by)) } }, id = "dayTheme"))
+            add(Row.Action("By night", value = themeName(both.night), step = { by -> state.updateDayAndNight { copy(night = cycle(offeredThemes, night, by)) } }, id = "nightTheme"))
+        }
+        if (both.mode == ThemeMode.CLOCK) {
+            fun at(minutes: Int) = "%02d:%02d".format(minutes / 60, minutes % 60)
+            fun later(minutes: Int, by: Int) = Math.floorMod(minutes + by * 30, 24 * 60)
+            add(Row.Action("Day starts", value = at(both.dayStarts), step = { by -> state.updateDayAndNight { copy(dayStarts = later(dayStarts, by)) } }, id = "dayStarts"))
+            add(Row.Action("Night starts", value = at(both.nightStarts), step = { by -> state.updateDayAndNight { copy(nightStarts = later(nightStarts, by)) } }, id = "nightStarts"))
+        }
+        add(
+            Row.Action("Your own colours", value = if (preferences.savedThemes.isEmpty()) "None kept" else "${preferences.savedThemes.size} kept", detail = "Kept by name, and sent as a code", run = {
+                val kept = preferences.savedThemes.flatMap { theme ->
+                    listOf(
+                        "Use ${theme.name}" to { state.wearSavedTheme(theme) },
+                        "Copy ${theme.name}'s code" to { tui.parts.bridge.copyToClipboard(ThemeCode.write(theme)) },
+                    )
+                }
+                tui.overlays.addLast(
+                    Overlay.Picker(
+                        "Your own colours",
+                        kept + listOf(
+                            "Keep the theme in use…" to { tui.overlays.addLast(Overlay.Prompt("Keep the theme in use", "A name for it.") { if (it.isNotBlank()) state.saveTheme(it, preferences.themeColours()) }) },
+                            "Paste a theme code…" to {
+                                tui.overlays.addLast(
+                                    Overlay.Prompt("Paste a theme code", "One starts with ${ThemeCode.PREFIX}") { code ->
+                                        val theme = state.takeThemeCode(code)
+                                        tui.toast(if (theme == null) "That is not a whole theme code" else "${theme.name} is yours now", if (theme == null) Row.Tone.WARN else Row.Tone.GOOD)
+                                    },
+                                )
+                            },
+                        ),
+                    ),
+                )
+            }, id = "ownThemes"),
+        )
         add(Row.Action("Accent", value = preferences.accent.displayName, step = { by -> state.setAccent(cycle(AccentPreset.entries, preferences.accent, by)) }, id = "accent"))
         val glyphs = tui.preferences.glyphs
         add(
@@ -310,6 +376,11 @@ object Settings {
                 tui.preferences.save()
             }, id = "nowPlaying"),
         )
+        val volume = preferences.volumeLook
+        add(Row.Action("Volume shape", value = volume.shape.displayName, detail = volume.shape.description, step = { by -> state.updateVolumeLook { copy(shape = cycle(VolumeShape.entries, shape, by)) } }, id = "volumeShape"))
+        add(Row.Action("Volume theme", value = volume.style.displayName, detail = volume.style.description, step = { by -> state.updateVolumeLook { copy(style = cycle(VolumeStyle.entries, style, by)) } }, id = "volumeStyle"))
+        add(Row.Action("Volume step", value = "${volume.step}%", step = { by -> state.updateVolumeLook { copy(step = cycle(VolumeLook.STEPS, step.takeIf { it in VolumeLook.STEPS } ?: 5, by)) } }, id = "volumeStep"))
+        add(Row.Action("Like icon", value = preferences.likeIcon.displayName, step = { by -> state.setLikeIcon(cycle(LikeIcon.entries, preferences.likeIcon, by)) }, id = "likeIcon"))
         // The Playlist layout's own: shared with every Noctorium, so the desktop's and the web page's follow them.
         add(
             Row.Action("Visualiser", value = preferences.visualiser.displayName, detail = preferences.visualiser.description, step = { by ->
@@ -420,7 +491,7 @@ object Settings {
             Row.Action(
                 "Home layout",
                 value = preferences.homeLayout.displayName,
-                detail = preferences.homeLayout.description + " More layouts are on their way.",
+                detail = "In the desktop, phone and web players; Home here is always lists",
                 step = { by -> state.setHomeLayout(cycle(app.noctorium.settings.HomeLayout.entries, preferences.homeLayout, by)) },
                 id = "homeLayout",
             ),

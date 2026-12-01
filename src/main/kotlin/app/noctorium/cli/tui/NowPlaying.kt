@@ -104,7 +104,7 @@ object NowPlaying {
             val liked = state.likes.value.isLiked(track)
             // Only where a like can go to the account: not under a Bandcamp song, say.
             if (liked || track.provider.keepsLikes) {
-                canvas.write(left, actionsY, if (liked) "♥ liked" else "♡ ${tui.key(KeyAction.LIKE)} to like", if (liked) p.accent else p.faint)
+                canvas.write(left, actionsY, if (liked) "${tui.likeMark(true)} liked" else "${tui.likeMark(false)} ${tui.key(KeyAction.LIKE)} to like", if (liked) p.accent else p.faint)
             }
             // A Spotify song the account's own Spotify app is playing says so: the sound is not coming from here.
             canvas.write(left + 14, actionsY, where(tui, track), p.badgeColour(track.provider), null, BOLD, max = infoW - 14)
@@ -190,7 +190,7 @@ object NowPlaying {
         val liked = tui.state.likes.value.isLiked(track)
         val parts = buildList {
             status(tui)?.let { add(it) }
-            if (liked) add("♥ liked" to p.accent) else if (track.provider.keepsLikes) add("♡ ${tui.key(KeyAction.LIKE)} to like" to p.faint)
+            if (liked) add("${tui.likeMark(true)} liked" to p.accent) else if (track.provider.keepsLikes) add("${tui.likeMark(false)} ${tui.key(KeyAction.LIKE)} to like" to p.faint)
             add(where(tui, track) to p.badgeColour(track.provider))
         }
         centredParts(canvas, x, w, row + 2, parts)
@@ -223,8 +223,8 @@ object NowPlaying {
         PlayerBar.seek(tui, canvas, textX + controlsW + 2, top + 3, textW - controlsW - 2, p.page, roomAbove = true)
         val liked = tui.state.likes.value.isLiked(track)
         val heart = when {
-            liked -> "♥" to p.accent
-            track.provider.keepsLikes -> "♡" to p.faint
+            liked -> tui.likeMark(true) to p.accent
+            track.provider.keepsLikes -> tui.likeMark(false) to p.faint
             else -> null
         }
         heart?.let { (mark, colour) -> canvas.write(x + w - 4, top, mark, colour, null, BOLD) }

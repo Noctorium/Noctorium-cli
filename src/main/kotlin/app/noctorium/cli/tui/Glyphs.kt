@@ -81,3 +81,10 @@ class Glyphs private constructor(
         }
     }
 }
+
+/** What likes a song, in one cell: the listener's heart, star or thumb -- an arrow up, as a thumb is two cells wide. */
+internal fun Tui.likeMark(liked: Boolean): String = when (state.settings.value.preferences.likeIcon) {
+    app.noctorium.settings.LikeIcon.HEART -> if (liked) "♥" else "♡"
+    app.noctorium.settings.LikeIcon.STAR -> if (liked) "★" else "☆"
+    app.noctorium.settings.LikeIcon.THUMB -> if (liked) "▲" else "△"
+}

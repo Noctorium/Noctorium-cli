@@ -97,6 +97,10 @@ object Visualisers {
         val p = tui.palette
         return when (shown) {
             VisualiserStyle.BARS -> { bars(canvas, p, x, y, w, h, bg, heights.bands); true }
+            VisualiserStyle.WAVE -> { wave(canvas, p, x, y, w, h, bg, heights.bands); true }
+            VisualiserStyle.MIRROR -> { mirror(canvas, p, x, y, w, h, bg, heights.bands); true }
+            VisualiserStyle.DOTS -> { dots(canvas, p, x, y, w, h, bg, heights.bands); true }
+            VisualiserStyle.RING -> { ring(canvas, p, x, y, w, h, bg, heights.bands); true }
             VisualiserStyle.LEVEL_METER -> { levels(canvas, p, x, y, w, h, bg, heights.levels, heights.peaks); true }
             VisualiserStyle.OFF -> false
         }
@@ -132,6 +136,69 @@ object Visualisers {
                 val colour = if (filled == 0) foot else barColour(p, row / (h - 1f).coerceAtLeast(1f))
                 for (c in 0 until barW) canvas.set(bx + c, cy, glyph, colour, bg)
             }
+        }
+    }
+
+    /** The sound between two bands, for a style finer than the ten there are. */
+    private fun between(bands: List<Float>, at: Float): Float {
+        if (bands.isEmpty()) return 0f
+        val place = at.coerceIn(0f, 1f) * (bands.size - 1)
+        val below = place.toInt().coerceAtMost((bands.size - 2).coerceAtLeast(0))
+        val next = bands.getOrElse(below + 1) { bands[below] }
+        return (bands[below] + (next - bands[below]) * (place - below)).coerceIn(0f, 1f)
+    }
+
+    /** The same sound as one line of cells, rising and falling, filled beneath. */
+    fun wave(canvas: Canvas, p: Palette, x: Int, y: Int, w: Int, h: Int, bg: Rgb?, bands: List<Float>) {
+        for (i in 0 until w) {
+            val eighths = (between(bands, i / (w - 1f).coerceAtLeast(1f)) * h * 8).toInt()
+            for (row in 0 until h) {
+                val filled = (eighths - row * 8).coerceIn(0, 8)
+                val top = eighths > row * 8 && eighths <= (row + 1) * 8
+                canvas.set(x + i, y + h - 1 - row, if (filled == 0) " " else RISING[filled - 1].toString(), if (top) barColour(p, 1f) else barColour(p, row / (h - 1f).coerceAtLeast(1f) * .6f), bg)
+            }
+        }
+    }
+
+    /** Bars from the middle, the bass at the centre and the treble at both ends. */
+    fun mirror(canvas: Canvas, p: Palette, x: Int, y: Int, w: Int, h: Int, bg: Rgb?, bands: List<Float>) {
+        val middle = (w - 1) / 2f
+        for (i in 0 until w) {
+            val level = between(bands, kotlin.math.abs(i - middle) / middle.coerceAtLeast(1f))
+            val tall = (level * h).let { if (it > 0f) kotlin.math.ceil(it).toInt() else 0 }.coerceIn(1, h)
+            val top = y + (h - tall) / 2
+            for (row in 0 until tall) canvas.set(x + i, top + row, if (tall == 1) "─" else "█", barColour(p, level), bg)
+        }
+    }
+
+    /** Columns of dots, lit as high as the sound reaches. */
+    fun dots(canvas: Canvas, p: Palette, x: Int, y: Int, w: Int, h: Int, bg: Rgb?, bands: List<Float>) {
+        val count = minOf(w / 2, 20).coerceAtLeast(1)
+        val left = x + (w - count * 2 + 1) / 2
+        for (column in 0 until count) {
+            val lit = (between(bands, column / (count - 1f).coerceAtLeast(1f)) * h).let { kotlin.math.round(it).toInt() }
+            for (row in 0 until h) {
+                canvas.set(left + column * 2, y + h - 1 - row, if (row < lit) "●" else "·", if (row < lit) barColour(p, row / (h - 1f).coerceAtLeast(1f)) else p.faint, bg)
+            }
+        }
+    }
+
+    /** The bands round a circle, as rays: a cell is twice as tall as it is wide, so the circle is twice as many across. */
+    fun ring(canvas: Canvas, p: Palette, x: Int, y: Int, w: Int, h: Int, bg: Rgb?, bands: List<Float>) {
+        if (h < 5) return mirror(canvas, p, x, y, w, h, bg, bands)
+        val most = minOf(h / 2f, w / 4f)
+        val inner = most * .45f
+        val cx = x + (w - 1) / 2f
+        val cy = y + (h - 1) / 2f
+        for (row in 0 until h) for (column in 0 until w) {
+            val dx = (x + column - cx) / 2f
+            val dy = y + row - cy
+            val away = kotlin.math.sqrt(dx * dx + dy * dy)
+            if (away < inner || away > most) continue
+            val round = ((kotlin.math.atan2(dy, dx) / (2 * kotlin.math.PI)).toFloat() + 1.25f) % 1f
+            val level = between(bands, if (round < .5f) round * 2 else (1f - round) * 2)
+            val reach = (away - inner) / (most - inner).coerceAtLeast(.01f)
+            if (reach <= level) canvas.set(x + column, y + row, "•", barColour(p, reach), bg)
         }
     }
 

@@ -575,6 +575,56 @@ data class WWindows98(
     val dark: Boolean,
 )
 
+/** The volume's look, day and night, the listener's own themes and looks, the buttons and the lyrics: the web's "more". */
+@Serializable
+data class WMore(
+    val volume: app.noctorium.settings.VolumeLook,
+    val volumeShapes: List<WChoice>,
+    val volumeStyles: List<WChoice>,
+    val volumeOpens: List<WChoice>,
+    val likeIcon: String,
+    val buttonShape: String,
+    val buttonOrder: List<String>,
+    val lyrics: app.noctorium.settings.LyricsLook,
+    val dayAndNight: app.noctorium.settings.DayAndNight,
+    val themeModes: List<WChoice>,
+    /** Each with its code, and its colours to show it by. */
+    val savedThemes: List<WSavedTheme>,
+    /** Every look by name: those that come with Noctorium, then the listener's. */
+    val looks: List<WLook>,
+    val canUndoLook: Boolean,
+) {
+    companion object {
+        fun of(p: app.noctorium.settings.NoctoriumPreferences): WMore {
+            fun hex(argb: Long) = "#%06X".format(argb and 0xFFFFFF)
+            return WMore(
+                volume = p.volumeLook,
+                volumeShapes = app.noctorium.settings.VolumeShape.entries.map { WChoice(it.name, it.displayName, it.description) },
+                volumeStyles = app.noctorium.settings.VolumeStyle.entries.map { WChoice(it.name, it.displayName, it.description) },
+                volumeOpens = app.noctorium.settings.VolumeOpens.entries.map { WChoice(it.name, it.displayName, it.description) },
+                likeIcon = p.likeIcon.name,
+                buttonShape = p.buttonShape.name,
+                buttonOrder = p.playerButtonOrder.map { it.name },
+                lyrics = p.lyrics,
+                dayAndNight = p.dayAndNight,
+                themeModes = app.noctorium.settings.ThemeMode.entries.map { WChoice(it.name, it.displayName, it.description) },
+                savedThemes = p.savedThemes.map { WSavedTheme(it.name, app.noctorium.settings.ThemeCode.write(it), hex(it.colours.background), hex(it.colours.text), hex(it.colours.accent)) },
+                looks = (app.noctorium.settings.WholeLook.BUILT_IN.map { it to false } + p.savedLooks.map { it to true }).map { (look, own) ->
+                    val c = look.theme?.colours ?: look.customTheme
+                    WLook(look.name, own, c?.let { hex(it.background) }, c?.let { hex(it.text) }, c?.let { hex(it.accent) })
+                },
+                canUndoLook = p.lookBefore != null,
+            )
+        }
+    }
+}
+
+@Serializable
+data class WSavedTheme(val name: String, val code: String, val background: String, val text: String, val accent: String)
+
+@Serializable
+data class WLook(val name: String, val own: Boolean, val background: String? = null, val text: String? = null, val accent: String? = null)
+
 @Serializable
 data class WSettings(
     val theme: String,
@@ -649,6 +699,8 @@ data class WSettings(
     /** How Home is laid out, by HomeLayout's name, and the choices: one so far. */
     val homeLayout: String = app.noctorium.settings.HomeLayout.CLASSIC.name,
     val homeLayouts: List<WChoice> = emptyList(),
+    /** What came with 0.50. Missing from a Noctorium before it. */
+    val more: WMore? = null,
     /** Whether the first-time setup is finished or skipped; the page shows it until then. */
     val setupDone: Boolean = true,
     /**
@@ -997,6 +1049,7 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
                 homePlays = HomePlay.entries.map { WChoice(it.name, it.displayName, it.description) },
                 homeLayout = p.homeLayout.name,
                 homeLayouts = app.noctorium.settings.HomeLayout.entries.map { WChoice(it.name, it.displayName, it.description) },
+                more = WMore.of(p),
                 setupDone = p.setupDone,
                 serviceBadgeStyle = p.serviceBadgeStyle.name,
                 serviceBadgeStyles = ServiceBadgeStyle.entries.map { WChoice(it.name, it.displayName, it.description) },

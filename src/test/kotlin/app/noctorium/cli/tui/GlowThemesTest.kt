@@ -95,7 +95,7 @@ class GlowThemesTest {
         val picker = assertIs<Overlay.Picker>(tui.overlays.last())
         val names = picker.options.map { it.first }
         val at = names.indexOf("Solarized Light")
-        assertEquals(listOf("Solarized Light", "Afterglow", "Glow Cinder", "Glow Velvet", "Glow Smoke", "Windows 98"), names.subList(at, at + 6))
+        assertEquals(listOf("Solarized Light", "Afterglow", "Glow Cinder", "Glow Velvet", "Glow Smoke", "Glow Aurora", "Glow Ember", "Glow Lagoon", "Glow Nebula"), names.subList(at, at + 9))
         picker.options.first { it.first == "Glow Velvet" }.second()
         waitFor { state.settings.value.preferences.theme == ThemePreset.VELVET }
         tui.overlays.clear()
@@ -147,8 +147,9 @@ class GlowThemesTest {
             val then = contrast(before(p.accent), p.accent)
             val now = contrast(p.onAccent, p.accent)
             assertTrue(now >= minOf(then, 4.5), "#%06X: %.2f, was %.2f".format(p.accent, now, then))
-            // Core's own colour, but for the one accent its white reads at under 3:1 on: Noctorium's violet.
-            if (p.accent != 0xB47CFF) assertEquals((onAccent(argb(p.accent)) and 0xFFFFFF).toInt(), p.onAccent, "#%06X".format(p.accent))
+            // Core's own colour, but for an accent its white reads at under 3:1 on, as it does on Noctorium's violet.
+            val core = (onAccent(argb(p.accent)) and 0xFFFFFF).toInt()
+            if (contrast(core, p.accent) >= 3.0) assertEquals(core, p.onAccent, "#%06X".format(p.accent))
         }
         assertEquals(0x292929, palette(ThemePreset.VELVET).onAccent, "dark on Velvet's white")
         assertEquals(0xFFFFFF, palette(ThemePreset.CINDER).onAccent, "white on Cinder's red")

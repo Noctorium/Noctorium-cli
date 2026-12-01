@@ -1,5 +1,6 @@
 package app.noctorium.cli.web
 
+import app.noctorium.settings.themeColours
 import app.noctorium.account.PeopleList
 import app.noctorium.bandcamp.BandcampGenre
 import app.noctorium.cli.DesktopSignIn
@@ -258,6 +259,32 @@ class WebCommands(
             "iconSet" -> state.setIconSet(choice<IconSet>(command.string("name")) ?: return "No such icons")
             "homePlay" -> state.setHomePlay(choice<HomePlay>(command.string("name")) ?: return "No such choice")
             "finishSetup" -> state.finishSetup()
+            // What came with 0.50. A part of it sent back changed is that part, checked as a settings file's would be.
+            "volumeLook" -> state.updateVolumeLook { more(command, "look", app.noctorium.settings.VolumeLook.serializer()) ?: this }
+            "lyricsLook" -> state.updateLyricsLook { more(command, "look", app.noctorium.settings.LyricsLook.serializer()) ?: this }
+            "dayAndNight" -> state.updateDayAndNight { more(command, "look", app.noctorium.settings.DayAndNight.serializer())?.takeUnless { it.day.hidden || it.night.hidden } ?: this }
+            "systemDark" -> state.setSystemDark(command.bool("on"))
+            "likeIcon" -> state.setLikeIcon(choice<app.noctorium.settings.LikeIcon>(command.string("name")) ?: return "No such icon")
+            "buttonShape" -> state.setButtonShape(choice<app.noctorium.settings.ButtonShape>(command.string("name")) ?: return "No such shape")
+            "buttonMove" -> state.movePlayerButton(
+                choice<app.noctorium.settings.PlayerButton>(command.string("name")) ?: return "No such button",
+                (command.int("by") ?: return "Where to?").coerceIn(-20, 20),
+                command.string("shown").orEmpty().split(',').mapNotNull { choice<app.noctorium.settings.PlayerButton>(it) },
+            )
+            "buttonsReset" -> state.resetPlayerButtonOrder()
+            "themeKeep" -> state.saveTheme(command.string("name")?.takeIf { it.isNotBlank() } ?: return "It needs a name", state.settings.value.preferences.themeColours())
+            "themeForget" -> state.forgetTheme(command.string("name") ?: return "Which one?")
+            "themeUse" -> state.wearSavedTheme(state.settings.value.preferences.savedThemes.firstOrNull { it.name == command.string("name") } ?: return "No such theme")
+            "themeCode" -> state.takeThemeCode(command.string("code").orEmpty()) ?: return "That is not a whole theme code"
+            "lookUse" -> {
+                val own = command.bool("own") == true
+                val looks = if (own) state.settings.value.preferences.savedLooks else app.noctorium.settings.WholeLook.BUILT_IN
+                state.wearLook(looks.firstOrNull { it.name == command.string("name") } ?: return "No such look")
+            }
+            "lookKeep" -> state.saveLook(command.string("name")?.takeIf { it.isNotBlank() } ?: return "It needs a name")
+            "lookForget" -> state.forgetLook(command.string("name") ?: return "Which one?")
+            "lookUndo" -> state.undoLook()
+            "lookFile" -> state.takeLookFile(command.string("text").orEmpty()) ?: return "That file is not a Noctorium look"
             "homeLayout" -> state.setHomeLayout(choice<app.noctorium.settings.HomeLayout>(command.string("name")) ?: return "No such layout")
             "serviceBadgeStyle" -> state.setServiceBadgeStyle(choice<ServiceBadgeStyle>(command.string("name")) ?: return "No such badges")
             "timeDisplay" -> state.setTimeDisplay(TimeDisplay.valueOf(command.string("name") ?: return "No choice"))
@@ -515,6 +542,12 @@ class WebCommands(
 }
 
 /** One of [E]'s entries by its name, or null for a name this build does not have. */
+private val lookJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; coerceInputValues = true }
+
+/** Part [key] of [command] as [kind] reads it, a value it does not know left at its default; null for anything else. */
+private fun <T> more(command: kotlinx.serialization.json.JsonObject, key: String, kind: kotlinx.serialization.KSerializer<T>): T? =
+    command[key]?.let { runCatching { lookJson.decodeFromJsonElement(kind, it) }.getOrNull() }
+
 private inline fun <reified E : Enum<E>> choice(name: String?): E? = enumValues<E>().firstOrNull { it.name == name }
 
 /** The services whose playlists Noctorium makes and changes. */

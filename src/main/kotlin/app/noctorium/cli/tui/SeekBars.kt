@@ -8,7 +8,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * The seek bar, in whichever of the twelve styles is chosen -- one setting across every Noctorium -- in the
+ * The seek bar, in whichever of the styles is chosen -- one setting across every Noctorium -- in the
  * nearest a row of cells gets: a hairline with a dot, the wave travelling while the music does, segments, a
  * capsule, Windows' blocks, a song's own row of bars, beads, a neon line, a ruler, XP's green blocks, and a
  * desktop music player's slider.
@@ -88,6 +88,25 @@ object SeekBars {
                 ProgressBarStyle.RULER -> ruler(canvas, p, x, y, w, head, bg, durationMs, roomAbove)
                 ProgressBarStyle.LUNA -> luna(canvas, x, y, w, head, bg, roomAbove)
                 ProgressBarStyle.SLIDER -> slider(canvas, p, x, y, w, head, bg)
+                ProgressBarStyle.GRADIENT -> {
+                    for (i in 0 until w) canvas.set(x + i, y, "━", if (i <= head) mix(p.line, p.accent, (i + 1f) / (head + 1f)) else unplayed, bg)
+                    canvas.set(x + head, y, "●", bright(p), bg, BOLD)
+                }
+                ProgressBarStyle.DOTTED -> {
+                    for (i in 0 until w) canvas.set(x + i, y, if (i < head) "━" else "·", if (i < head) p.accent else p.faint, bg)
+                    canvas.set(x + head, y, "●", p.accent, bg, BOLD)
+                }
+                ProgressBarStyle.THICK -> for (i in 0 until w) {
+                    canvas.set(x + i, y, if (i == head) "▐" else "█", if (i <= head) p.accent else unplayed, if (i == head) unplayed else bg)
+                }
+                ProgressBarStyle.CASSETTE -> {
+                    // Two reels, and the tape between them.
+                    val turn = if (moving) "◐◓◑◒"[((System.currentTimeMillis() / 300) % 4).toInt()].toString() else "◉"
+                    for (i in 0 until w) canvas.set(x + i, y, "─", if (i < head) p.accent else unplayed, bg)
+                    canvas.set(x + head, y, "●", p.accent, bg, BOLD)
+                    canvas.set(x, y, turn, if (fraction < .5f) bright(p) else p.faint, bg, BOLD)
+                    canvas.set(x + w - 1, y, turn, if (fraction >= .5f) bright(p) else p.faint, bg, BOLD)
+                }
             }
         }
     }
