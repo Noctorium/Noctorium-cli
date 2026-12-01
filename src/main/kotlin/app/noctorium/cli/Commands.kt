@@ -169,6 +169,7 @@ object Commands {
         }
         val parts = parts()
         if (!ensureTools(quiet = true)) return 1
+        replaceOldYtDlp()
         // Whatever an interrupted update left beside the folder, cleared before anything else is started.
         runCatching { parts.updates.installer.tidy() }
         val engine = WebPlayer.engineFor(parts, preferBrowser = false)
@@ -266,6 +267,7 @@ object Commands {
         }
         val parts = parts()
         if (!ensureTools(quiet = false)) return 1
+        replaceOldYtDlp()
         runCatching { parts.updates.installer.tidy() }
         val engine = WebPlayer.engineFor(parts, preferBrowser = true)
         val state = state(parts, engine, interactive = true)
@@ -1248,6 +1250,14 @@ object Commands {
         } finally {
             state.close()
         }
+    }
+
+    /**
+     * A yt-dlp too old for YouTube is replaced by one of Noctorium's own, as on the desktop. In the background: the old
+     * one may still play, and opening should not wait on a download.
+     */
+    private fun replaceOldYtDlp() {
+        kotlin.concurrent.thread(isDaemon = true, name = "old-yt-dlp") { runBlocking { PlaybackToolInstaller.ensureReady() } }
     }
 
     private fun tools(): Int = if (ensureTools(quiet = false, force = true)) 0 else 1
