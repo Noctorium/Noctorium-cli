@@ -81,6 +81,7 @@ object SettingsIndex {
         entry("hybridSearch", "Hybrid search asks", Settings.LISTENING, "Which services a search of all of them asks.", "search", "services", "all"),
         entry("playLinksFromSearch", "Play links pasted into Search at once", Settings.LISTENING, "A music link pasted into the search box plays at once, with no Link page.", "paste", "link", "url"),
         entry("skipNonMusic", "Skip what is not the music in YouTube videos", Settings.LISTENING, "Skips intros and talking in music videos.", "sponsorblock", "intro", "skip"),
+    entry("noctoriumEngine", "Noctorium engine", Settings.LISTENING, "Finds YouTube songs faster; off is the original engine.", "engine", "yt-dlp", "faster"),
         entry("youtubeHistory", "Add what is played here to YouTube history", Settings.LISTENING, "Songs played here show in YouTube's history.", "watch history", "history"),
         entry("lyrics", "Lyrics from", Settings.LISTENING, "Which source's lyrics are shown first.", "lyrics", "words", "karaoke", "synced"),
 

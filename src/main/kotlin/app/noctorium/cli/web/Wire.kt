@@ -589,6 +589,7 @@ data class WSettings(
     val taskbarClock: Boolean = true,
     val timeDisplay: String,
     val skipNonMusic: Boolean,
+    val noctoriumEngine: Boolean = false,
     val youtubeHistory: Boolean,
     /** A music link pasted into the search box plays at once, with no Enter. */
     val playLinksFromSearch: Boolean = false,
@@ -913,6 +914,7 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
                 taskbarClock = p.taskbarClock,
                 timeDisplay = p.timeDisplay.name,
                 skipNonMusic = p.skipNonMusic,
+            noctoriumEngine = p.noctoriumEngine,
                 youtubeHistory = p.youtubeHistory,
                 playLinksFromSearch = p.playLinksFromSearch,
                 lyricsProvider = p.lyricsProvider?.name,
