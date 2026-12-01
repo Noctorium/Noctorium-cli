@@ -579,15 +579,11 @@ data class WWindows98(
 @Serializable
 data class WMore(
     val volume: app.noctorium.settings.VolumeLook,
-    val volumeShapes: List<WChoice>,
-    val volumeStyles: List<WChoice>,
-    val volumeOpens: List<WChoice>,
     val likeIcon: String,
     val buttonShape: String,
     val buttonOrder: List<String>,
     val lyrics: app.noctorium.settings.LyricsLook,
     val dayAndNight: app.noctorium.settings.DayAndNight,
-    val themeModes: List<WChoice>,
     /** Each with its code, and its colours to show it by. */
     val savedThemes: List<WSavedTheme>,
     /** Every look by name: those that come with Noctorium, then the listener's. */
@@ -599,19 +595,15 @@ data class WMore(
             fun hex(argb: Long) = "#%06X".format(argb and 0xFFFFFF)
             return WMore(
                 volume = p.volumeLook,
-                volumeShapes = app.noctorium.settings.VolumeShape.entries.map { WChoice(it.name, it.displayName, it.description) },
-                volumeStyles = app.noctorium.settings.VolumeStyle.entries.map { WChoice(it.name, it.displayName, it.description) },
-                volumeOpens = app.noctorium.settings.VolumeOpens.entries.map { WChoice(it.name, it.displayName, it.description) },
                 likeIcon = p.likeIcon.name,
                 buttonShape = p.buttonShape.name,
                 buttonOrder = p.playerButtonOrder.map { it.name },
                 lyrics = p.lyrics,
                 dayAndNight = p.dayAndNight,
-                themeModes = app.noctorium.settings.ThemeMode.entries.map { WChoice(it.name, it.displayName, it.description) },
                 savedThemes = p.savedThemes.map { WSavedTheme(it.name, app.noctorium.settings.ThemeCode.write(it), hex(it.colours.background), hex(it.colours.text), hex(it.colours.accent)) },
                 looks = (app.noctorium.settings.WholeLook.BUILT_IN.map { it to false } + p.savedLooks.map { it to true }).map { (look, own) ->
                     val c = look.theme?.colours ?: look.customTheme
-                    WLook(look.name, own, c?.let { hex(it.background) }, c?.let { hex(it.text) }, c?.let { hex(it.accent) })
+                    WLook(look.name, own, c?.let { hex(it.background) }, c?.let { hex(it.text) }, c?.let { hex(it.accent) }, if (own) app.noctorium.settings.WholeLook.write(look) else null)
                 },
                 canUndoLook = p.lookBefore != null,
             )
@@ -622,8 +614,9 @@ data class WMore(
 @Serializable
 data class WSavedTheme(val name: String, val code: String, val background: String, val text: String, val accent: String)
 
+/** A whole look by name, its theme's colours to show it by, and for one of the listener's own the file it is exported as. */
 @Serializable
-data class WLook(val name: String, val own: Boolean, val background: String? = null, val text: String? = null, val accent: String? = null)
+data class WLook(val name: String, val own: Boolean, val background: String? = null, val text: String? = null, val accent: String? = null, val file: String? = null)
 
 @Serializable
 data class WSettings(

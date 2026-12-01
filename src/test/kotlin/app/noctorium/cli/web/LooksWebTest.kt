@@ -61,6 +61,38 @@ class LooksWebTest {
     }
 
     @Test
+    fun `the page is told what came with fifty, and changes it`() {
+        fun more() = settings().getValue("more").jsonObject
+        fun send(text: String) = commands.run(kotlinx.serialization.json.Json.parseToJsonElement(text).jsonObject)
+        assertEquals("CARD", more().getValue("volume").jsonObject.string("shape"))
+
+        // A part it does not know is left at its default, and the rest of it taken.
+        assertNull(send("""{"type":"volumeLook","look":{"shape":"DIAL","style":"CHEESE","step":10}}"""))
+        waitFor { state.settings.value.preferences.volumeLook.shape == app.noctorium.settings.VolumeShape.DIAL }
+        assertEquals("THEME", more().getValue("volume").jsonObject.string("style"))
+        assertNull(send("""{"type":"volumeLook","look":7}"""))
+        assertEquals(app.noctorium.settings.VolumeShape.DIAL, state.settings.value.preferences.volumeLook.shape)
+
+        assertNull(run("likeIcon", "STAR"))
+        assertEquals("No such icon", run("likeIcon", "MOON"))
+        waitFor { more().string("likeIcon") == "STAR" }
+
+        assertNull(send("""{"type":"themeCode","code":"NOCT1-ABAQEBgYGCAgIO7u7qqqqgD_iE1pbmW4pg"}"""))
+        waitFor { state.settings.value.preferences.theme == ThemePreset.CUSTOM }
+        assertEquals("NOCT1-ABAQEBgYGCAgIO7u7qqqqgD_iE1pbmW4pg", more().getValue("savedThemes").jsonArray.single().jsonObject.string("code"))
+        assertEquals("That is not a whole theme code", send("""{"type":"themeCode","code":"NOCT1-ABAQ"}"""))
+        assertEquals("Not a colour", send("""{"type":"customTheme","background":"#101010","panel":"red"}"""))
+
+        assertNull(run("lookUse", "Neon"))
+        waitFor { state.settings.value.preferences.theme == ThemePreset.SYNTHWAVE }
+        assertEquals(true, more().getValue("canUndoLook").jsonPrimitive.boolean)
+        assertNull(send("""{"type":"lookUndo"}"""))
+        waitFor { state.settings.value.preferences.theme == ThemePreset.CUSTOM }
+        assertNull(send("""{"type":"lookUse","name":"Retro"}"""))
+        assertEquals("No such look", send("""{"type":"lookUse","name":"Retro","own":true}"""))
+    }
+
+    @Test
     fun `the page is told whether a taskbar shows its clock, and switches it`() {
         fun clock() = settings().getValue("taskbarClock").jsonPrimitive.boolean
         assertEquals(true, clock())

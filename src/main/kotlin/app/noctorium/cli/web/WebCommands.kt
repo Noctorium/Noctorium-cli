@@ -272,6 +272,17 @@ class WebCommands(
                 command.string("shown").orEmpty().split(',').mapNotNull { choice<app.noctorium.settings.PlayerButton>(it) },
             )
             "buttonsReset" -> state.resetPlayerButtonOrder()
+            "customTheme" -> {
+                fun colour(name: String): Long? = command.string(name)?.let { app.noctorium.settings.parseHexColour(it) }
+                val background = colour("background") ?: return "Not a colour"
+                state.setCustomTheme(
+                    app.noctorium.settings.ThemeColours(
+                        background, colour("panel") ?: return "Not a colour", colour("card") ?: return "Not a colour",
+                        colour("text") ?: return "Not a colour", colour("subtext") ?: return "Not a colour", colour("accent") ?: return "Not a colour",
+                        light = app.noctorium.settings.contrastRatio(0xFF000000, background) > app.noctorium.settings.contrastRatio(0xFFFFFFFF, background),
+                    ),
+                )
+            }
             "themeKeep" -> state.saveTheme(command.string("name")?.takeIf { it.isNotBlank() } ?: return "It needs a name", state.settings.value.preferences.themeColours())
             "themeForget" -> state.forgetTheme(command.string("name") ?: return "Which one?")
             "themeUse" -> state.wearSavedTheme(state.settings.value.preferences.savedThemes.firstOrNull { it.name == command.string("name") } ?: return "No such theme")
