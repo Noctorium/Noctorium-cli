@@ -252,7 +252,7 @@ class ListView(private val palette: () -> Palette, private val state: AppState, 
                     canvas.write(x + 1, ry, if (selected) "›" else " ", p.accent, background)
                     canvas.write(x + 3, ry, "♪ ", p.accent, background)
                     val name = canvas.write(x + 6, ry, pl.title, p.text, background, BOLD, max = (w * 6 / 10).coerceAtLeast(10))
-                    canvas.write(x + 7 + name, ry, "On this computer · ${pl.tracks.size} tracks", p.subtext, background, max = (w - 8 - name).coerceAtLeast(0))
+                    canvas.write(x + 7 + name, ry, if (pl.smart != null) "Smart playlist · its songs chosen when opened" else "On this computer · ${pl.tracks.size} tracks", p.subtext, background, max = (w - 8 - name).coerceAtLeast(0))
                 }
                 is Row.Action -> {
                     canvas.write(x + 1, ry, if (selected) "›" else " ", p.accent, background)

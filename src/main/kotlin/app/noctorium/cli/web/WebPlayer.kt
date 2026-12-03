@@ -198,6 +198,9 @@ class WebPlayer(
         state.queue.state.marks("queue")
         // The queue's part says what autoplay is doing, which depends on the setting as well as on the queue.
         state.settings.map { it.preferences.autoplay }.distinctUntilChanged().marks("queue")
+        state.radio.marks("queue")
+        // A radio that found nothing says so, as the hosted player's does.
+        scope.launch { state.radio.collect { it.problem?.let { m -> notice(m) } } }
         state.ui.marks("home", "search")
         state.library.marks("library")
         state.likes.marks("likes")
@@ -549,7 +552,7 @@ class WebPlayer(
 
     companion object {
         fun engineFor(parts: CliParts, preferBrowser: Boolean): SwitchingEngine = SwitchingEngine(
-            computer = MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile),
+            computer = MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()),
             browser = BrowserEngine(parts.backend, parts.downloads::localFile),
             start = if (preferBrowser) Output.BROWSER else Output.COMPUTER,
         )

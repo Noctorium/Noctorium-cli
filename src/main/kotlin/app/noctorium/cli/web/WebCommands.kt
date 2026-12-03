@@ -15,6 +15,8 @@ import app.noctorium.domain.Track
 import app.noctorium.domain.editableOnService
 import app.noctorium.lyrics.LyricsProviderId
 import app.noctorium.playback.RepeatMode
+import app.noctorium.playlists.SmartRules
+import app.noctorium.radio.Mood
 import app.noctorium.settings.AccentPreset
 import app.noctorium.settings.AutoplaySource
 import app.noctorium.settings.HomePlay
@@ -102,7 +104,7 @@ class WebCommands(
             }
             "playLocal" -> {
                 val local = state.library.value.localPlaylists.firstOrNull { it.id == command.string("id") } ?: return "No such playlist"
-                val start = command.string("startAt")?.let { key -> local.tracks.firstOrNull { it.queueKey == key } }
+                val start = command.string("startAt")?.let { key -> state.playlistTracks(local).firstOrNull { it.queueKey == key } }
                 if (command.bool("shuffle") == true && !state.queue.state.value.shuffleEnabled) state.toggleShuffle()
                 state.playLocalPlaylist(local, start)
             }
@@ -160,6 +162,12 @@ class WebCommands(
             "closePlaylist" -> state.closePlaylist()
             "openLocal" -> state.openLocalPlaylist(state.library.value.localPlaylists.firstOrNull { it.id == command.string("id") } ?: return "No such playlist")
             "closeLocal" -> state.closeLocalPlaylist()
+            "createSmart" -> {
+                val title = command.string("title")?.takeIf(String::isNotBlank) ?: return "No name"
+                val rules = command.smartRules() ?: return "No rules"
+                state.createSmartPlaylist(title, rules)?.let(state::openLocalPlaylist)
+            }
+            "setSmartRules" -> state.setSmartRules(command.string("localId") ?: return "No playlist", command.smartRules() ?: return "No rules")
             "createPlaylist" -> {
                 val title = command.string("title")?.takeIf(String::isNotBlank) ?: return "No name"
                 val track = command.track("track")
@@ -321,6 +329,16 @@ class WebCommands(
             "avoidRecent" -> state.setAutoplayAvoidRecent(command.bool("on") ?: return "On or off?")
             "keepQueue" -> state.setKeepQueue(command.bool("on") ?: return "On or off?")
             "sleepFade" -> state.setSleepFade(command.int("seconds") ?: return "No seconds")
+            "crossfade" -> state.setCrossfade(command.int("seconds") ?: return "No seconds")
+            "radioMix" -> state.setRadioFamiliar(command.int("percent") ?: return "No share")
+            "voiceDown" -> state.setVoiceDown(command.int("percent") ?: return "No level")
+            "songCache" -> state.setSongCache(command.bool("on") ?: return "On or off?")
+            "songCacheSize" -> state.setSongCacheSize(command.int("mb")?.toLong() ?: return "No size")
+            "songCacheClear" -> state.clearSongCache()
+            "radio" -> state.startRadio(command.track("track") ?: return "No track")
+            "artistRadio" -> state.startArtistRadio(command.string("name")?.takeIf(String::isNotBlank) ?: return "No artist")
+            "moodRadio" -> state.startMoodRadio(Mood.entries.firstOrNull { it.name == command.string("mood") } ?: return "No such mood")
+            "notForRadio" -> state.notForThisRadio(command.track("track") ?: return "No track")
             "hybridSearch" -> state.setHybridSearchService(
                 command.string("provider")?.let { name -> ProviderType.entries.firstOrNull { it.name == name } } ?: return "No such service",
                 command.bool("on") ?: return "On or off?",
@@ -575,6 +593,8 @@ private fun JsonObject.long(name: String) = this[name]?.let { runCatching { it.j
 private fun JsonObject.int(name: String) = this[name]?.let { runCatching { it.jsonPrimitive.intOrNull }.getOrNull() }
 private fun JsonObject.float(name: String) = this[name]?.let { runCatching { it.jsonPrimitive.floatOrNull }.getOrNull() }
 private fun JsonObject.bool(name: String) = this[name]?.let { runCatching { it.jsonPrimitive.booleanOrNull }.getOrNull() }
+private fun JsonObject.smartRules() = this["rules"]?.let { runCatching { wireJson.decodeFromJsonElement<SmartRules>(it) }.getOrNull() }
+
 private fun JsonObject.track(name: String) = this[name]?.let { runCatching { wireJson.decodeFromJsonElement<WTrack>(it).toTrack() }.getOrNull() }
 private fun JsonObject.tracks(name: String) = this[name]?.let { element ->
     runCatching { element.jsonArray.mapNotNull { runCatching { wireJson.decodeFromJsonElement<WTrack>(it).toTrack() }.getOrNull() } }.getOrNull()

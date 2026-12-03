@@ -127,6 +127,18 @@ class SwitchingEngine(
         browser.setLooping(enabled)
     }
 
+    override val crossfades: Boolean get() = current.crossfades
+
+    override suspend fun setCrossfade(ms: Long) {
+        computer.setCrossfade(ms)
+        browser.setCrossfade(ms)
+    }
+
+    // The computer's player keeps the songs; the browser's plays what it is sent.
+    override fun setSongCache(on: Boolean, maxBytes: Long) = computer.setSongCache(on, maxBytes)
+    override fun songCacheBytes(): Long = computer.songCacheBytes()
+    override fun clearSongCache() = computer.clearSongCache()
+
     /** Both are told, as with looping, so switching mid-song keeps the sound the listener chose where it can. */
     override suspend fun setEqualizer(settings: app.noctorium.settings.EqualizerSettings) {
         computer.setEqualizer(settings)

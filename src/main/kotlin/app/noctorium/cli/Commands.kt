@@ -192,7 +192,7 @@ object Commands {
     private fun search(query: String): Int {
         if (query.isBlank()) { System.err.println("What to look for: noctorium search <words>"); return 2 }
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         return try {
             state.search(query)
             fun SearchResults.found() = tracks.isNotEmpty() || playlists.isNotEmpty()
@@ -345,7 +345,7 @@ object Commands {
             }
         }
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         val out = Out()
         parts.bridge.notices = { notice -> if (notice is TerminalBridge.Notice.OpenLink) println("  Open: ${notice.url}") }
         try {
@@ -405,7 +405,7 @@ object Commands {
         val out = Out()
         betaWarning(ProviderType.BANDCAMP, out)
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         try {
             state.setBandcampUsername(name)
             // Checking is set before the call returns, and cleared with the answer.
@@ -439,7 +439,7 @@ object Commands {
         val out = Out()
         betaWarning(ProviderType.SPOTIFY, out)
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         parts.bridge.notices = { notice ->
             if (notice is TerminalBridge.Notice.OpenLink) {
                 println(if (notice.opened) "  Spotify's sign-in is open in your browser. If nothing appeared: ${notice.url}" else "  Open this in a browser on this computer: ${notice.url}")
@@ -492,7 +492,7 @@ object Commands {
             return 2
         }
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         try {
             state.completeVkSignIn(text)
             // VK's answer, or the cookies' refusal, is a state no longer checking that says something -- not merely
@@ -522,7 +522,7 @@ object Commands {
         val out = Out()
         betaWarning(ProviderType.DEEZER, out)
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         try {
             state.setDeezerProfile(given.trim())
             // Checking is set before the call returns, and cleared with Deezer's answer, which always says something.
@@ -557,7 +557,7 @@ object Commands {
         val out = Out()
         betaWarning(ProviderType.TIDAL, out)
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         parts.bridge.notices = { notice ->
             if (notice is TerminalBridge.Notice.OpenLink) {
                 println(if (notice.opened) "  Tidal's sign-in is open in your browser. If nothing appeared: ${notice.url}" else "  Open this in a browser on this computer: ${notice.url}")
@@ -623,7 +623,7 @@ object Commands {
             return 2
         }
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         try {
             state.completeAppleMusicSignIn(text)
             // Checking is set before the call returns, and cleared with Apple's answer, which always says something; a
@@ -692,7 +692,7 @@ object Commands {
             return 2
         }
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         val out = Out()
         try {
             if (what == null) return spotifyStatus(state, out)
@@ -823,7 +823,7 @@ object Commands {
         wrapWords(SPOTIFY_PUBLIC_PLAYLIST_LIMITS, 96).forEach { println("  ${out.warn(it)}") }
         println()
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         try {
             val before = state.settings.value.preferences.spotifyPublicPlaylists
             state.addSpotifyPublicPlaylist(link.trim())
@@ -853,7 +853,7 @@ object Commands {
         }
         val out = Out()
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         try {
             val id = spotifyPlaylistIdIn(given) ?: given.trim()
             if (id !in state.settings.value.preferences.spotifyPublicPlaylists) {
@@ -891,7 +891,7 @@ object Commands {
             return 2
         }
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         try {
             state.importSpotifyData(path)
             // How far it has got, a line at a time, until it is done; importing is set before the call returns.
@@ -930,7 +930,7 @@ object Commands {
         val what = options.firstOrNull()?.lowercase()
         val value = options.getOrNull(1)?.lowercase()
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         val out = Out()
         try {
             when (what) {
@@ -1091,7 +1091,7 @@ object Commands {
             return 2
         }
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         try {
             when (service) {
                 "youtube", "yt", "ytm" -> state.disconnectAccount(ProviderType.YOUTUBE_MUSIC)
@@ -1147,7 +1147,7 @@ object Commands {
 
     private fun status(): Int {
         val parts = parts()
-        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile))
+        val state = state(parts, MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()))
         val out = Out()
         try {
             Thread.sleep(600)

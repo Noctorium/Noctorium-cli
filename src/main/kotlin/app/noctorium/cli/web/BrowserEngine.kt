@@ -47,8 +47,21 @@ class BrowserEngine(
     var sink: ((JsonObject) -> Boolean)? = null
         set(value) {
             field = value
-            if (value != null) send("boost") { put("percent", state.value.volumeBoostPercent) }
+            if (value != null) {
+                send("boost") { put("percent", state.value.volumeBoostPercent) }
+                send("voiceDown") { put("percent", voiceDown) }
+            }
         }
+
+    /** Voice down, out of a hundred, for the page's Web Audio; the rest of the equaliser is mpv's alone. */
+    @Volatile
+    private var voiceDown = 0
+
+    override suspend fun setEqualizer(settings: app.noctorium.settings.EqualizerSettings) {
+        if (settings.voiceDownPercent == voiceDown) return
+        voiceDown = settings.voiceDownPercent
+        send("voiceDown") { put("percent", voiceDown) }
+    }
 
     /** The level the boost button goes back to, as mpv keeps it: the last above 100%, 200% the first time. */
     @Volatile
@@ -95,6 +108,14 @@ class BrowserEngine(
         scope.launch { runCatching { stream(track) } }
     }
 
+    @Volatile private var crossfadeMs = 0L
+
+    override val crossfades: Boolean get() = true
+
+    override suspend fun setCrossfade(ms: Long) {
+        crossfadeMs = ms.coerceAtLeast(0)
+    }
+
     override suspend fun play(track: Track) {
         val load = ++generation
         mutableState.update {
@@ -123,6 +144,8 @@ class BrowserEngine(
             put("loop", looping)
             // The page puts the booster in front of each song it loads, from this, as well as when told it changed.
             put("boostPercent", state.value.volumeBoostPercent)
+            // The song playing in the page fades out under this one over so long; 0 for none.
+            put("crossfadeMs", crossfadeMs)
         }
         if (!sent) {
             mutableState.update {

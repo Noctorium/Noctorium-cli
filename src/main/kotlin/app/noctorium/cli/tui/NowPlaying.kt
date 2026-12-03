@@ -1,6 +1,8 @@
 package app.noctorium.cli.tui
 
 import app.noctorium.domain.ProviderType
+import app.noctorium.lyrics.Karaoke
+import app.noctorium.settings.LyricsHighlight
 import app.noctorium.domain.Track
 import app.noctorium.domain.pageUrl
 import app.noctorium.playback.PlaybackStatus
@@ -321,6 +323,9 @@ object NowPlaying {
         }
         val active = if (result.synced) result.lines.indexOfLast { (it.startTimeMs ?: Long.MAX_VALUE) <= position } else -1
         val activeRow = wrapped.indexOfFirst { it.first == active }
+        val sung = if (active >= 0 && tui.state.settings.value.preferences.lyrics.highlight == LyricsHighlight.WORDS) {
+            Karaoke.sung(result.lines[active], result.lines.getOrNull(active + 1)?.startTimeMs, position)
+        } else -1
         val most = (wrapped.size - bodyH).coerceAtLeast(0)
         // Where following the song puts the words, and the wheel's or the arrows' lines from there -- both kept to
         // what there is to scroll, so a press at either end is never spent climbing back from past it.
@@ -340,6 +345,14 @@ object NowPlaying {
             }
             val lit = if (boxed && index == active) Skin.selection(p) else null
             if (lit != null) canvas.fill(x - 1, body + row, w + 1, 1, lit)
+            // Word by word: the words sung so far in the accent, the rest of the line bright.
+            if (sung >= 0 && index == active && !boxed) {
+                val start = wrapped.subList(activeRow, offset + row).sumOf { it.second.length + 1 }
+                val done = (sung - start).coerceIn(0, text.length)
+                canvas.write(x, body + row, text.take(done), p.accent, null, BOLD, max = w)
+                if (done < text.length) canvas.write(x + done, body + row, text.drop(done), p.text, null, BOLD, max = w - done)
+                continue
+            }
             canvas.write(x, body + row, text, colour, lit, if (index == active) BOLD else 0, max = w)
         }
         result.attribution?.let {

@@ -3,6 +3,7 @@ package app.noctorium.cli.tui
 import app.noctorium.settings.themeColours
 import app.noctorium.settings.offeredThemes
 import app.noctorium.settings.WholeLook
+import app.noctorium.playback.SongCache
 import app.noctorium.settings.VolumeStyle
 import app.noctorium.settings.VolumeShape
 import app.noctorium.settings.VolumeLook
@@ -19,6 +20,7 @@ import app.noctorium.domain.Playlist
 import app.noctorium.domain.ProviderType
 import app.noctorium.domain.betaWarning
 import app.noctorium.lyrics.LyricsProviderId
+import app.noctorium.playback.Crossfade
 import app.noctorium.playback.PlaybackTool
 import app.noctorium.playback.PlaybackToolInstaller
 import app.noctorium.playback.ToolOrigin
@@ -72,10 +74,11 @@ object Settings {
     const val YOU = "You"
     const val LOOK = "Look"
     const val LISTENING = "Listening"
+    const val ENGINE = "Engine"
     const val SERVICES = "Services"
     const val DEVICE = "This device"
     const val ABOUT = "About"
-    val SECTIONS = listOf(YOU, LOOK, LISTENING, SERVICES, DEVICE, ABOUT)
+    val SECTIONS = listOf(YOU, LOOK, LISTENING, ENGINE, SERVICES, DEVICE, ABOUT)
 
     private fun askVerificationCodes(tui: Tui, asked: app.noctorium.account.VerificationChallenge) {
         val state = tui.state
@@ -506,6 +509,14 @@ object Settings {
         )
         add(
             Row.Action(
+                "Crossfade",
+                value = if (preferences.crossfadeSeconds <= 0) "Off: each song stops before the next" else "Over ${preferences.crossfadeSeconds} seconds",
+                step = { by -> state.setCrossfade(cycle(Crossfade.CHOICES, preferences.crossfadeSeconds, by)) },
+                id = "crossfade",
+            ),
+        )
+        add(
+            Row.Action(
                 "Sleep timer fades out",
                 value = if (preferences.sleepFadeSeconds <= 0) "No: it stops at once" else "Over ${preferences.sleepFadeSeconds} seconds",
                 step = { by -> state.setSleepFade(cycle(FADES, preferences.sleepFadeSeconds, by)) },
@@ -529,7 +540,6 @@ object Settings {
         )
         add(Row.Action("Play links pasted into Search at once", value = onOff(preferences.playLinksFromSearch), step = { state.setPlayLinksFromSearch(!preferences.playLinksFromSearch) }, id = "playLinksFromSearch"))
         add(Row.Action("Skip what is not the music in YouTube videos", value = onOff(preferences.skipNonMusic), step = { state.setSkipNonMusic(!preferences.skipNonMusic) }, id = "skipNonMusic"))
-        add(Row.Action("Noctorium engine", value = onOff(preferences.noctoriumEngine), step = { state.setNoctoriumEngine(!preferences.noctoriumEngine) }, id = "noctoriumEngine"))
         add(Row.Action("Add what is played here to YouTube history", value = onOff(preferences.youtubeHistory), step = { state.setYouTubeHistory(!preferences.youtubeHistory) }, id = "youtubeHistory"))
         val sources = listOf<LyricsProviderId?>(null) + LyricsProviderId.entries
         add(
@@ -540,6 +550,29 @@ object Settings {
                 }
             }, id = "lyrics"),
         )
+        add(Row.Gap)
+
+        // --- Engine: which one finds songs, and the songs kept as they play. ---
+        add(Row.Header(ENGINE))
+        add(Row.Action(
+            "Engine",
+            value = if (preferences.noctoriumEngine) "Noctorium engine" else "Original engine (yt-dlp)",
+            step = { state.setNoctoriumEngine(!preferences.noctoriumEngine) },
+            id = "noctoriumEngine",
+        ))
+        add(Row.Action("Keep songs as they play", value = onOff(preferences.songCache), step = { state.setSongCache(!preferences.songCache) }, id = "songCache"))
+        add(Row.Action(
+            "Song cache holds at most",
+            value = SongCache.describe(preferences.songCacheMb * SongCache.MB),
+            step = { by -> state.setSongCacheSize(cycle(SongCache.SIZES_MB, preferences.songCacheMb, by)) },
+            id = "songCacheSize",
+        ))
+        add(Row.Action(
+            "Empty the song cache",
+            value = SongCache.describe(state.songCacheBytes()) + " kept",
+            run = { state.clearSongCache() },
+            id = "songCacheClear",
+        ))
         add(Row.Gap)
 
         // --- Services: nothing much happens until one is signed in. ---

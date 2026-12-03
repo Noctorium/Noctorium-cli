@@ -375,7 +375,8 @@ object Pages {
         val local = library.openLocalPlaylist
         val open = library.openPlaylist
         if (tui.libraryOpen && local != null) {
-            if (local.tracks.isEmpty()) add(Row.Note("Nothing in it yet: ${tui.key(KeyAction.ADD_TO_PLAYLIST)} on any track adds it here."))
+            if (local.tracks.isEmpty() && local.smart != null) add(Row.Note("No songs match its rules yet. Its rules are changed in the web player or the desktop app."))
+            else if (local.tracks.isEmpty()) add(Row.Note("Nothing in it yet: ${tui.key(KeyAction.ADD_TO_PLAYLIST)} on any track adds it here."))
             local.tracks.forEachIndexed { i, track ->
                 add(Row.Song(track, local.tracks, PlaybackOrigin.PLAYLIST, number = i + 1, inLocalPlaylist = local, playlistIndex = i))
             }
@@ -1001,7 +1002,7 @@ object Tracks {
                     tui.toast("Added to ${playlist.title}", Row.Tone.GOOD)
                 })
             }
-            library.localPlaylists.forEach { playlist ->
+            library.localPlaylists.filter { it.smart == null }.forEach { playlist ->
                 add("♪   ${playlist.title}" to {
                     state.addTrackToPlaylist(playlist.id, track)
                     tui.toast("Added to ${playlist.title}", Row.Tone.GOOD)

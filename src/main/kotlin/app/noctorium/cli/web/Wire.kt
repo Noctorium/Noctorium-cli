@@ -19,6 +19,7 @@ import app.noctorium.playback.AudioAnalysisKind
 import app.noctorium.playback.SleepTimerState
 import app.noctorium.playback.VolumeBoost
 import app.noctorium.playlists.LocalPlaylist
+import app.noctorium.playlists.SmartRules
 import app.noctorium.settings.AutoplaySource
 import app.noctorium.settings.GlowShape
 import app.noctorium.settings.HYBRID_SEARCH_SERVICES
@@ -117,9 +118,16 @@ fun Playlist.wire(withTracks: Boolean = false) = WPlaylist(
 )
 
 @Serializable
-data class WLocalPlaylist(val id: String, val title: String, val tracks: List<WTrack>, val artworkUrl: String? = null)
+data class WLocalPlaylist(
+    val id: String,
+    val title: String,
+    val tracks: List<WTrack>,
+    val artworkUrl: String? = null,
+    /** A smart playlist's rules; its tracks are what they chose when it was last opened. */
+    val smart: SmartRules? = null,
+)
 
-fun LocalPlaylist.wire() = WLocalPlaylist(id, title, tracks.map { it.wire() }, tracks.firstOrNull { it.artworkUrl != null }?.artworkUrl)
+fun LocalPlaylist.wire() = WLocalPlaylist(id, title, tracks.map { it.wire() }, tracks.firstOrNull { it.artworkUrl != null }?.artworkUrl, smart)
 
 @Serializable
 data class WPlayback(
@@ -177,6 +185,8 @@ data class WQueue(
     /** Whether next would go anywhere: on in the queue, round again, autoplay's first, or Spotify's choice. */
     val hasNext: Boolean = false,
     val autoplay: String = "off",
+    /** The radio the queue is ("Chill radio"), when it is one; its songs can be thumbed down. */
+    val radio: String? = null,
     /** The whole queue's length, every song whose length is known: the "1:03:41" of a status bar's "2:31 / 1:03:41". */
     val durationMs: Long = 0,
     /** The lengths of the songs before the current one, for the page to add its own position to as the song moves. */
@@ -262,7 +272,7 @@ data class WLikes(
 )
 
 @Serializable
-data class WLine(val text: String, val startMs: Long? = null)
+data class WLine(val text: String, val startMs: Long? = null, val words: List<Long>? = null)
 
 @Serializable
 data class WLyricsSource(
@@ -633,6 +643,8 @@ data class WSettings(
     val timeDisplay: String,
     val skipNonMusic: Boolean,
     val noctoriumEngine: Boolean = false,
+    val songCache: Boolean = true,
+    val songCacheMb: Long = 1024,
     val youtubeHistory: Boolean,
     /** A music link pasted into the search box plays at once, with no Enter. */
     val playLinksFromSearch: Boolean = false,
@@ -675,6 +687,11 @@ data class WSettings(
     val hybridServices: List<String>,
     /** Seconds a sleep timer fades out over; zero for none. */
     val sleepFade: Int,
+    /** Seconds one song fades into the next; zero for none. */
+    val crossfade: Int = 0,
+    /** How much of a radio is the listener's own songs, out of a hundred. */
+    val radioMix: Int = 0,
+    val voiceDown: Int = 0,
     /** The visualiser, by VisualiserStyle's name -- Bars, Level meter or Off -- and the choices. Shared with the terminal. */
     val visualiser: String = VisualiserStyle.BARS.name,
     val visualiserStyles: List<WChoice> = emptyList(),
@@ -856,6 +873,7 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
                 continuesElsewhere = q.continuesElsewhere,
                 hasNext = q.hasNext,
                 autoplay = AutoplayState.of(q, state.settings.value.preferences.autoplay).name.lowercase(),
+                radio = state.radio.value.name,
                 durationMs = q.durationMs,
                 elapsedBeforeMs = q.elapsedMs(0),
             ),
@@ -897,7 +915,10 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
         val l = state.library.value
         return wireJson.encodeToJsonElement(
             WLibrary(
-                l.playlists.map { it.wire() }, l.localPlaylists.map { it.wire() }, l.loading, l.loaded, l.errorMessage,
+                // The open smart playlist's chosen songs stand in for its stored (empty) ones, since the page lists it from here.
+                l.playlists.map { it.wire() },
+                l.localPlaylists.map { (if (it.smart != null && l.openLocalPlaylist?.id == it.id) l.openLocalPlaylist!! else it).wire() },
+                l.loading, l.loaded, l.errorMessage,
                 l.needsSoundCloudUsername, l.openPlaylist?.wire(withTracks = true), l.openLocalPlaylist?.wire(),
                 l.openPlaylistLoading, l.openPlaylistError, l.openPlaylistEnriching,
                 l.openArtist?.let { a ->
@@ -930,7 +951,7 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
                 l.outcomes.map { o ->
                     WLyricsSource(
                         o.provider.name, o.provider.displayName, o.status.name.lowercase(), o.result?.synced == true,
-                        o.result?.lines.orEmpty().map { WLine(it.text, it.startTimeMs) }, o.result?.sourceUrl,
+                        o.result?.lines.orEmpty().map { WLine(it.text, it.startTimeMs, it.wordStartsMs.ifEmpty { null }) }, o.result?.sourceUrl,
                         o.result?.attribution, o.result?.message, o.detail,
                     )
                 },
@@ -960,6 +981,8 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
                 timeDisplay = p.timeDisplay.name,
                 skipNonMusic = p.skipNonMusic,
             noctoriumEngine = p.noctoriumEngine,
+                songCache = p.songCache,
+                songCacheMb = p.songCacheMb,
                 youtubeHistory = p.youtubeHistory,
                 playLinksFromSearch = p.playLinksFromSearch,
                 lyricsProvider = p.lyricsProvider?.name,
@@ -1030,6 +1053,9 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
                 hybridSearch = HYBRID_SEARCH_SERVICES.filter { it in p.hybridSearch }.map { it.name },
                 hybridServices = HYBRID_SEARCH_SERVICES.map { it.name },
                 sleepFade = p.sleepFadeSeconds,
+                crossfade = p.crossfadeSeconds,
+                radioMix = p.radioFamiliarPercent,
+                voiceDown = p.equalizer.voiceDownPercent,
                 visualiser = p.visualiser.name,
                 visualiserStyles = VisualiserStyle.entries.map { WChoice(it.name, it.displayName, it.description) },
                 queueColumns = QueueColumn.normalised(p.queueColumns).map { it.name },
