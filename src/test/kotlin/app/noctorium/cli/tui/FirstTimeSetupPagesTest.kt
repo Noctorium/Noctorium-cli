@@ -35,10 +35,10 @@ class FirstTimeSetupPagesTest {
         tui.page = Page.HOME
 
         SetupStep.entries.forEach { step ->
-            tui.setupStep = step
+            state.setSetupStep(step, quick = false)
             val shown = screen(step.name.lowercase())
             assertTrue(shown.contains(step.title, ignoreCase = true), "${step.name} shows its title")
-            assertTrue(SetupStep.progress(step) in shown)
+            assertTrue(SetupStep.progress(step, quick = false) in shown)
             if (step != SetupStep.DONE) assertTrue("Skip setup" in shown)
         }
         state.finishSetup()

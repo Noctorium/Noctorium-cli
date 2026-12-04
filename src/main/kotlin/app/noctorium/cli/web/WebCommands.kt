@@ -270,6 +270,12 @@ class WebCommands(
             "iconSet" -> state.setIconSet(choice<IconSet>(command.string("name")) ?: return "No such icons")
             "homePlay" -> state.setHomePlay(choice<HomePlay>(command.string("name")) ?: return "No such choice")
             "finishSetup" -> state.finishSetup()
+            "tasteMood" -> state.toggleTasteMood(Mood.entries.firstOrNull { it.name == command.string("mood") } ?: return "No such mood")
+            "tasteArtist" -> state.toggleTasteArtist(command.string("name")?.takeIf(String::isNotBlank) ?: return "No artist")
+            "firstMix" -> state.startFirstMix()
+            "soundPreset" -> state.applySoundPreset(choice<app.noctorium.settings.SoundPreset>(command.string("name")) ?: return "No such choice")
+            "discoverWeekly" -> state.setDiscoverWeekly(command.bool("on") ?: return "On or off?")
+            "keepLink" -> state.openLink(command.string("url")?.takeIf(String::isNotBlank) ?: return "No link", app.noctorium.core.LinkAction.KEEP)
             // What came with 0.50. A part of it sent back changed is that part, checked as a settings file's would be.
             "volumeLook" -> state.updateVolumeLook { more(command, "look", app.noctorium.settings.VolumeLook.serializer()) ?: this }
             "lyricsLook" -> state.updateLyricsLook { more(command, "look", app.noctorium.settings.LyricsLook.serializer()) ?: this }
@@ -355,6 +361,7 @@ class WebCommands(
             "joinRoom" -> state.joinRoom(command.string("code") ?: return "Which room?")
             "leaveRoom" -> state.leaveRoom()
             "roomForEveryone" -> state.setRoomForEveryone(command.bool("on") ?: return "On or off?")
+            "roomParty" -> state.setRoomParty(command.bool("on") ?: return "On or off?")
             "checkUpdates" -> checkForUpdates()
 
             // --- Accounts ---

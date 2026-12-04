@@ -61,6 +61,10 @@ import kotlinx.serialization.json.encodeToJsonElement
 
 internal val wireJson = Json { encodeDefaults = true; explicitNulls = false; ignoreUnknownKeys = true }
 
+/** The setup's taste: artists by name, moods by Base's Mood name. */
+@Serializable
+data class WTaste(val artists: List<String> = emptyList(), val moods: List<String> = emptyList())
+
 @Serializable
 data class WArtist(val id: String, val name: String, val provider: ProviderType)
 
@@ -728,6 +732,10 @@ data class WSettings(
     val more: WMore? = null,
     /** Whether the first-time setup is finished or skipped; the page shows it until then. */
     val setupDone: Boolean = true,
+    /** The setup's taste, weekly discovery, and the sound preset the settings match, if any. From 0.54 on. */
+    val taste: WTaste = WTaste(),
+    val discoverWeekly: Boolean = false,
+    val soundPreset: String? = null,
     /**
      * The services' badges, by ServiceBadgeStyle's name -- MARKS, each service's own, or LETTERS, as they were -- and
      * the choices. The page draws them; the terminal has only letters, and keeps them.
@@ -783,6 +791,9 @@ data class WTogether(
     val everyone: Boolean = true,
     val busy: Boolean = false,
     val message: String? = null,
+    /** A party, and the page its guests add songs from: what the page's QR code says. */
+    val party: Boolean = false,
+    val partyLink: String? = null,
 )
 
 @Serializable
@@ -1085,6 +1096,9 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
                 homeLayouts = app.noctorium.settings.HomeLayout.entries.map { WChoice(it.name, it.displayName, it.description) },
                 more = WMore.of(p),
                 setupDone = p.setupDone,
+                taste = WTaste(p.taste.artists, p.taste.moods.map { it.name }),
+                discoverWeekly = p.discoverWeekly,
+                soundPreset = app.noctorium.settings.SoundPreset.of(p)?.name,
                 serviceBadgeStyle = p.serviceBadgeStyle.name,
                 serviceBadgeStyles = ServiceBadgeStyle.entries.map { WChoice(it.name, it.displayName, it.description) },
                 bandcamp = WBandcamp(
@@ -1151,7 +1165,7 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
         return wireJson.encodeToJsonElement(
             WTogether(
                 t.says, t.code, t.link, t.view?.members.orEmpty().map { WMember(it.id, it.name, it.avatar, it.host) },
-                t.isHost, t.mayControl, t.view?.room?.everyone ?: true, t.busy, t.message,
+                t.isHost, t.mayControl, t.view?.room?.everyone ?: true, t.busy, t.message, t.view?.room?.party == true, t.partyLink,
             ),
         )
     }

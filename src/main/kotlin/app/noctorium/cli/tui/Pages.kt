@@ -197,19 +197,88 @@ object Pages {
      */
     private fun setupRows(tui: Tui): List<Row> = buildList {
         val state = tui.state
-        val step = tui.setupStep
         val preferences = state.settings.value.preferences
-        add(Row.Header(step.title, app.noctorium.settings.SetupStep.progress(step)))
+        val step = preferences.setupStep
+        val quick = preferences.setupQuick
+        fun ask(hint: String, then: (String) -> Unit) =
+            tui.overlays.addLast(Overlay.Prompt(step.title, hint) { if (it.isNotBlank()) then(it.trim()) })
+        add(Row.Header(step.title, app.noctorium.settings.SetupStep.progress(step, quick)))
         // A sentence to a line: a row is one line, and the whole of it would run off the edge.
         step.about.split(Regex("(?<=[.?!]) ")).forEach { add(Row.Note(it)) }
         add(Row.Gap)
         when (step) {
-            app.noctorium.settings.SetupStep.LOOK -> add(
+            app.noctorium.settings.SetupStep.WELCOME -> {
+                add(Row.Action("Quick start", hint = "A look, your taste, and listening: about a minute", tone = Row.Tone.ACCENT,
+                    run = { state.setSetupStep(app.noctorium.settings.SetupStep.QUICK[1], quick = true) }))
+                add(Row.Action("Set it up my way", hint = "Every step", run = { state.setSetupStep(app.noctorium.settings.SetupStep.entries[1], quick = false) }))
+            }
+            app.noctorium.settings.SetupStep.RESTORE -> {
+                val account = state.account.value
+                when {
+                    account.signedIn -> add(Row.Note("Signed in as ${account.user?.displayName}. Your things are coming back.", Row.Tone.ACCENT))
+                    account.deviceSignIn != null -> {
+                        add(Row.Note("Open ${account.deviceSignIn!!.url.substringBefore('?')} and check it shows ${account.deviceSignIn!!.code}."))
+                        add(Row.Action("Cancel signing in", run = state::cancelDeviceSignIn))
+                    }
+                    else -> add(Row.Action("Sign in to Noctorium", hint = "With Discord or Telegram, in your browser", run = state::startDeviceSignIn))
+                }
+            }
+            app.noctorium.settings.SetupStep.LOOK -> {
+                add(
+                    Row.Action(
+                        "Theme",
+                        value = preferences.theme.displayName,
+                        detail = "← → to choose; many more in Settings",
+                        step = { by -> state.setTheme(Settings.cycle(app.noctorium.settings.SetupStep.themes, preferences.theme, by)) },
+                    ),
+                )
+                add(Row.Action("Paste a look code", hint = "A NOCT1 code somebody shared", run = { ask("The look code.") { state.takeThemeCode(it) } }))
+            }
+            app.noctorium.settings.SetupStep.TASTE -> {
+                val taste = preferences.taste
+                app.noctorium.radio.Mood.entries.forEach { mood ->
+                    add(Row.Action(mood.label, value = if (mood in taste.moods) "✓" else "", step = { state.toggleTasteMood(mood) }, run = { state.toggleTasteMood(mood) }))
+                }
+                add(Row.Gap)
+                add(Row.Action("Add an artist you like", hint = taste.artists.joinToString(", ").ifEmpty { "None yet" }, run = { ask("An artist's name.") { state.toggleTasteArtist(it) } }))
+                taste.artists.forEach { name -> add(Row.Action("Take out $name", run = { state.toggleTasteArtist(name) })) }
+            }
+            app.noctorium.settings.SetupStep.BRING -> {
+                add(Row.Action("Bring in a playlist link", hint = "YouTube, Spotify, SoundCloud…", run = { ask("The playlist's link.") { state.openLink(it, app.noctorium.core.LinkAction.KEEP) } }))
+                state.linkState.value.takeIf { it.action == app.noctorium.core.LinkAction.KEEP }?.message?.let { add(Row.Note(it)) }
+                add(Row.Action("Import Spotify's data download", hint = "The my_spotify_data.zip file", run = { ask("Where the file is.") { state.importSpotifyData(java.nio.file.Path.of(it)) } }))
+                state.settings.value.spotify.dataImport.message?.let { add(Row.Note(it)) }
+                add(
+                    Row.Action(
+                        "Sign in now",
+                        hint = "YouTube Music, SoundCloud, Spotify and more, in Settings",
+                        run = {
+                            state.finishSetup()
+                            tui.page = Page.SETTINGS
+                        },
+                    ),
+                )
+            }
+            app.noctorium.settings.SetupStep.SOUND -> {
+                val chosen = app.noctorium.settings.SoundPreset.of(preferences)
+                app.noctorium.settings.SoundPreset.entries.forEach { preset ->
+                    add(Row.Action(preset.title, value = if (chosen == preset) "●" else "○", detail = preset.about, run = { state.applySoundPreset(preset) }))
+                }
+                add(
+                    Row.Action(
+                        "Autoplay",
+                        value = if (preferences.autoplay) "On" else "Off",
+                        detail = "Songs like the last one, when the queue runs out",
+                        step = { state.setAutoplay(!preferences.autoplay) },
+                    ),
+                )
+            }
+            app.noctorium.settings.SetupStep.DONE -> add(
                 Row.Action(
-                    "Theme",
-                    value = preferences.theme.displayName,
-                    detail = "← → to choose; many more in Settings",
-                    step = { by -> state.setTheme(Settings.cycle(app.noctorium.settings.SetupStep.themes, preferences.theme, by)) },
+                    "Discover weekly",
+                    value = if (preferences.discoverWeekly) "On" else "Off",
+                    detail = "A playlist of songs you haven't heard, new every Monday",
+                    step = { state.setDiscoverWeekly(!preferences.discoverWeekly) },
                 ),
             )
             app.noctorium.settings.SetupStep.SEARCH -> {
@@ -223,40 +292,17 @@ object Pages {
                     ),
                 )
             }
-            app.noctorium.settings.SetupStep.LISTENING -> add(
-                Row.Action(
-                    "Autoplay",
-                    value = if (preferences.autoplay) "On" else "Off",
-                    detail = "Songs like the last one, when the queue runs out",
-                    step = { state.setAutoplay(!preferences.autoplay) },
-                ),
-            )
-            app.noctorium.settings.SetupStep.ACCOUNTS -> add(
-                Row.Action(
-                    "Sign in now",
-                    hint = "YouTube Music, SoundCloud, Spotify and more, in Settings",
-                    run = {
-                        state.finishSetup()
-                        tui.page = Page.SETTINGS
-                    },
-                ),
-            )
-            else -> Unit
         }
         add(Row.Gap)
-        val next = step.next
-        add(
+        val next = step.next(quick)
+        if (step != app.noctorium.settings.SetupStep.WELCOME) add(
             Row.Action(
-                when (step) {
-                    app.noctorium.settings.SetupStep.WELCOME -> "Get started"
-                    app.noctorium.settings.SetupStep.DONE -> "Start listening"
-                    else -> "Next"
-                },
+                if (next != null) "Next" else if (preferences.taste.isEmpty) "Start listening" else "Play my first mix",
                 tone = Row.Tone.ACCENT,
-                run = { if (next == null) state.finishSetup() else tui.setupStep = next },
+                run = { if (next == null) state.startFirstMix() else state.setSetupStep(next, quick) },
             ),
         )
-        step.previous?.let { back -> add(Row.Action("Back", run = { tui.setupStep = back })) }
+        step.previous(quick)?.let { back -> add(Row.Action("Back", run = { state.setSetupStep(back, quick) })) }
         if (step != app.noctorium.settings.SetupStep.DONE) add(Row.Action("Skip setup", run = { state.finishSetup() }))
     }
 
