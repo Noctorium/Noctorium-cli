@@ -433,6 +433,21 @@ data class WLink(
     val canKeepInLibrary: Boolean = false,
 )
 
+/**
+ * A TikTok link pasted into Search: idle, working (with [text] saying on what), naming (a sound nobody knew, kept,
+ * waiting for a name -- [caption] is what its poster wrote), done ([track] is in "From TikTok") or failed.
+ */
+@Serializable
+data class WTikTok(val at: String, val text: String? = null, val caption: String? = null, val track: WTrack? = null)
+
+fun app.noctorium.social.TikTokFinding.wire(): WTikTok = when (this) {
+    app.noctorium.social.TikTokFinding.Idle -> WTikTok("idle")
+    is app.noctorium.social.TikTokFinding.Working -> WTikTok("working", doing)
+    is app.noctorium.social.TikTokFinding.Naming -> WTikTok("naming", caption = sound.caption)
+    is app.noctorium.social.TikTokFinding.Done -> WTikTok("done", message, track = track.wire())
+    is app.noctorium.social.TikTokFinding.Failed -> WTikTok("failed", message)
+}
+
 fun LinkState.wire() = WLink(status.name.lowercase(), link?.url, link?.provider, link?.kind?.name?.lowercase(), message, tracks.size, canKeepInLibrary)
 
 /** VK, signed in with a browser's session, and what to read before signing in. */
@@ -1173,6 +1188,8 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
     /** The link pasted last, from this page or another, or in the terminal's search box. */
     fun link(): JsonElement = wireJson.encodeToJsonElement(state.linkState.value.wire())
 
+    fun tikTok(): JsonElement = wireJson.encodeToJsonElement(state.tikTok.value.wire())
+
     /** Every part, for a page that has just connected. */
     fun all(): Map<String, () -> JsonElement> = linkedMapOf(
         "settings" to ::settings,
@@ -1190,6 +1207,7 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
         "account" to ::account,
         "people" to ::people,
         "link" to ::link,
+        "tikTok" to ::tikTok,
     )
 }
 

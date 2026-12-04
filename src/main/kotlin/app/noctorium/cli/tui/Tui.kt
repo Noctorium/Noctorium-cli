@@ -207,6 +207,7 @@ class Tui(
         state.account.redraw()
         state.together.redraw()
         state.people.redraw()
+        state.tikTok.redraw()
         state.artistFollow.redraw()
         app.noctorium.playback.PlaybackToolInstaller.state.redraw()
         parts.updates.status.redraw()

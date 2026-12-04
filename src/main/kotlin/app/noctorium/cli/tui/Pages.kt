@@ -260,16 +260,43 @@ object Pages {
         if (step != app.noctorium.settings.SetupStep.DONE) add(Row.Action("Skip setup", run = { state.finishSetup() }))
     }
 
+    /**
+     * A TikTok link in the search box. A sound nobody knew is kept under what its poster wrote, since a terminal's one
+     * box is the search box; it can be renamed in its playlist like any song.
+     */
+    private fun tikTokRows(tui: Tui): List<Row> = buildList {
+        val state = tui.state
+        add(Row.Header("TikTok", "its song, into “${app.noctorium.core.FROM_TIKTOK}”"))
+        when (val now = state.tikTok.value) {
+            app.noctorium.social.TikTokFinding.Idle -> add(Row.Action("Find its song", run = { state.openTikTok(state.ui.value.searchQuery) }))
+            is app.noctorium.social.TikTokFinding.Working -> add(Row.Note(now.doing))
+            is app.noctorium.social.TikTokFinding.Naming -> {
+                val name = now.sound.caption.substringBefore('#').trim().take(60).ifBlank { "TikTok sound" }
+                add(Row.Note("Nobody knows this sound, so it was kept as it is."))
+                add(Row.Action("Keep it", value = name, run = { state.keepTikTokSound(name) }))
+                add(Row.Action("Throw it away", run = { state.clearTikTok() }))
+            }
+            is app.noctorium.social.TikTokFinding.Done -> {
+                add(Row.Note(now.message))
+                add(Row.Song(now.track, listOf(now.track), PlaybackOrigin.SEARCH))
+            }
+            is app.noctorium.social.TikTokFinding.Failed -> {
+                add(Row.Note(now.message, Row.Tone.WARN))
+                add(Row.Action("Try again", run = { state.openTikTok(state.ui.value.searchQuery) }))
+            }
+        }
+    }
+
     private fun searchRows(tui: Tui): List<Row> = buildList {
         val ui = tui.state.ui.value
         val results = ui.searchResults
         // What the search looks for: songs and everything else, artists, or playlists. Left and right change it.
-        val kinds = listOf(app.noctorium.core.SearchKind.MUSIC, app.noctorium.core.SearchKind.ARTISTS, app.noctorium.core.SearchKind.PLAYLISTS)
+        val kinds = listOf(app.noctorium.core.SearchKind.MUSIC, app.noctorium.core.SearchKind.ARTISTS, app.noctorium.core.SearchKind.PLAYLISTS, app.noctorium.core.SearchKind.LYRICS)
         add(
             Row.Action(
                 "Looking for",
                 value = ui.searchKind.displayName,
-                detail = "← → for Music, Artists or Playlists",
+                detail = "← → for Music, Artists, Playlists or Lyrics (a line of the song)",
                 step = { by ->
                     val at = kinds.indexOf(ui.searchKind).coerceAtLeast(0)
                     tui.state.setSearchKind(kinds[(at + by).mod(kinds.size)])
@@ -278,6 +305,11 @@ object Pages {
         )
         // A link pasted into the box is opened rather than searched for, and what it opened is said above anything found.
         addAll(pastedLinkRows(tui, tui.pastedLink()))
+        // A TikTok link: its song found and put in "From TikTok", as on every Noctorium.
+        if (app.noctorium.social.TikTok.findLink(ui.searchQuery) != null) {
+            addAll(tikTokRows(tui))
+            return@buildList
+        }
         if (ui.searchQuery.isBlank()) {
             add(Row.Note("Type what you are looking for. Every service is searched at once; Tab changes which."))
             add(Row.Note("Or one service for one search: !ytm, !sc, !sp, !bc, !vk, !am, !dz or !td before or after the words, !all for every one."))

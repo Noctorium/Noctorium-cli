@@ -74,7 +74,9 @@ object NowPlaying {
         val left = x + 3
         val top = y + 1
         if (tui.preferences.coverArt) {
-            tui.art.draw(canvas, tui.art.get(track.artworkUrl), left, top, coverCols, coverRows, p.card, p.faint, round = round(tui))
+            if (!sound(tui, canvas, left, top, coverCols, coverRows)) {
+                tui.art.draw(canvas, tui.art.get(track.artworkUrl), left, top, coverCols, coverRows, p.card, p.faint, round = round(tui))
+            }
             if (p.skinned) Skin.frame(canvas, p, left, top, coverCols, coverRows)
         }
         val infoY = top + (if (tui.preferences.coverArt) coverRows + 1 else 0)
@@ -172,7 +174,9 @@ object NowPlaying {
         val rows = minOf(h - under - 1, (w - 6) / 2).coerceAtLeast(3)
         val cols = rows * 2
         var row = y + ((h - rows - under) / 2).coerceAtLeast(1)
-        tui.art.draw(canvas, tui.art.get(track.artworkUrl), x + (w - cols) / 2, row, cols, rows, p.card, p.faint, round = round(tui))
+        if (!sound(tui, canvas, x + (w - cols) / 2, row, cols, rows)) {
+            tui.art.draw(canvas, tui.art.get(track.artworkUrl), x + (w - cols) / 2, row, cols, rows, p.card, p.faint, round = round(tui))
+        }
         if (p.skinned) Skin.frame(canvas, p, x + (w - cols) / 2, row, cols, rows)
         row += rows + 1
         canvas.writeCentred(x, w, row++, track.title, p.text, null, BOLD)
@@ -424,6 +428,17 @@ object NowPlaying {
     /** Where the song is from -- or, for a Spotify song the account's own Spotify app is playing, that it is there. */
     private fun where(tui: Tui, track: Track): String = if (playsOnSpotify(tui, track)) "on Spotify" else track.provider.displayName
 
+    /**
+     * The visualiser where the cover is, while its key has it open: in the style chosen in Settings, or Bars where
+     * that is off. False when it is not open, and the cover is drawn.
+     */
+    private fun sound(tui: Tui, canvas: Canvas, x: Int, y: Int, w: Int, h: Int): Boolean {
+        if (!tui.state.visualiserShown.value) return false
+        canvas.fill(x, y, w, h, tui.palette.card)
+        Visualisers.draw(tui, canvas, x + 1, y + 1, w - 2, h - 2, tui.palette.card, tui.state.settings.value.preferences.visualiser.orBars())
+        return true
+    }
+
     /** Whether the desktop draws covers round, which the terminal follows. */
     private fun round(tui: Tui): Boolean = tui.state.settings.value.preferences.desktop.nowPlaying.cover.name in setOf("CIRCLE", "RECORD")
 
@@ -491,6 +506,8 @@ object NowPlaying {
             KeyAction.DOWNLOAD -> if (!state.canKeep(track)) Tracks.notKept(tui, track) else { state.downloadTrack(track); tui.toast("Downloading ${track.title}…") }
             KeyAction.ADD_TO_PLAYLIST -> tui.overlays.addLast(Tracks.addToPlaylist(tui, track))
             KeyAction.LYRICS_AGAIN -> { state.loadLyrics(track, forceRefresh = true); tui.toast("Asking every source again…") }
+            // shortcut: stays open (and measured) when the page is left, until pressed again; close it on leaving if that costs.
+            KeyAction.VISUALISER -> state.setVisualiserOpen(!state.visualiserShown.value)
             else -> return false
         }
         return true

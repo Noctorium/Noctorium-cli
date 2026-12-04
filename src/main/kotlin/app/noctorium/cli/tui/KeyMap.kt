@@ -94,6 +94,7 @@ enum class KeyAction(val label: String, val scope: KeyScope, val defaults: List<
     LYRICS_PREVIOUS("The lyrics source before", KeyScope.NOW_PLAYING, "["),
     LYRICS_NEXT("The lyrics source after", KeyScope.NOW_PLAYING, "]"),
     LYRICS_AGAIN("Ask for the lyrics again", KeyScope.NOW_PLAYING, "R"),
+    VISUALISER("The visualiser where the cover is", KeyScope.NOW_PLAYING, "V"),
     FOLLOW_ARTIST("Follow the artist", KeyScope.NOW_PLAYING, "f");
 
     constructor(label: String, scope: KeyScope, key: String) : this(label, scope, listOf(key))

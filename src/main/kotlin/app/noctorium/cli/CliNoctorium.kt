@@ -70,7 +70,7 @@ fun cliAppState(parts: CliParts, engine: PlaybackEngine, interactive: Boolean = 
     // The desktop app may share this computer's credential store, and a VK session cannot be shared: VK
     // replaces its cookies as it renews them, so two programs holding one would sign each other out.
     sessionNamespace = "cli",
-)
+).also { it.soundDecoder = { file -> app.noctorium.downloads.SoundDecoder.decode(file) } }
 
 /**
  * Where a command's AppState keeps the queue between launches: the player's own file for the [interactive]

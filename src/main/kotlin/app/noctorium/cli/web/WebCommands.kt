@@ -135,7 +135,10 @@ class WebCommands(
             // --- Finding ---
             "search" -> state.search(command.string("query").orEmpty())
             "searchMode" -> state.setSearchMode(SearchMode.valueOf(command.string("mode") ?: return "No mode"))
-            "searchKind" -> state.setSearchKind(choice<app.noctorium.core.SearchKind>(command.string("kind")) ?: return "No such kind")
+            "openTikTok" -> state.openTikTok(command.string("link") ?: return "No link")
+            "keepTikTokSound" -> state.keepTikTokSound(command.string("name").orEmpty())
+            "clearTikTok" -> state.clearTikTok()
+            "searchKind" ->state.setSearchKind(choice<app.noctorium.core.SearchKind>(command.string("kind")) ?: return "No such kind")
             "refreshHome" -> state.refreshHome()
             "filter" -> state.setFilter(ProviderFilter.valueOf(command.string("filter")?.uppercase() ?: "ALL"))
             "pin" -> state.togglePin(command.track("track") ?: return "No track")
