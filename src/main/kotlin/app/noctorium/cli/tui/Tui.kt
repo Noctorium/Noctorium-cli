@@ -36,6 +36,25 @@ enum class Page(val title: String, val icon: String) {
     SETTINGS("Settings", "✦"),
 }
 
+/**
+ * The pages in the listener's order -- core's sidebar order, by name, which the desktop's sidebar and the phone's tabs
+ * share; Connect is Devices here -- and the rest after in their usual order. Settings stays last.
+ */
+internal fun pagesInOrder(order: List<String>): List<Page> {
+    val named = order.mapNotNull { name -> Page.entries.firstOrNull { it.name == name || (name == "CONNECT" && it == Page.DEVICES) } }.distinct()
+    return (named + Page.entries.filterNot { it in named }).sortedBy { it == Page.SETTINGS }
+}
+
+/** [ordered] with [page] moved [by] places, as the names core keeps the order by. */
+internal fun movedPage(ordered: List<Page>, page: Page, by: Int): List<String> {
+    val all = ordered.toMutableList()
+    val at = all.indexOf(page)
+    val to = (at + by).coerceIn(0, all.lastIndex)
+    all.removeAt(at)
+    all.add(to, page)
+    return all.map { if (it == Page.DEVICES) "CONNECT" else it.name }
+}
+
 /** The browser player, as the terminal sees it: started and stopped from Devices, or with `w`. */
 interface WebSwitch {
     /** Where a browser on this network can open it, with its key, or null while it is off. */
@@ -63,6 +82,12 @@ class Tui(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     internal val art = Art { dirty.set(true) }
     internal var page = Page.HOME
+
+    /** Settings' rows for moving each tab, while open. */
+    internal var tabOrderOpen = false
+
+    /** The pages in the listener's order: see [pagesInOrder]. */
+    internal val pages: List<Page> get() = pagesInOrder(state.settings.value.preferences.sidebar.order)
     internal val lists = mutableMapOf<String, ListState>()
     internal val listView = ListView({ palette }, state, { glyphs })
     internal var overlays = ArrayDeque<Overlay>()
@@ -341,7 +366,7 @@ class Tui(
         var x = 14
         if (w < 96) {
             // No sidebar: the pages along the top instead, as numbers and names while they fit.
-            Page.entries.forEachIndexed { i, entry ->
+            pages.forEachIndexed { i, entry ->
                 val label = if (w >= 120) " ${i + 1} ${entry.title} " else " ${i + 1}${glyphs.page(entry)} "
                 val active = entry == page
                 val used = Canvas.displayWidth(label)
@@ -388,7 +413,7 @@ class Tui(
         }
         var x = 14
         if (!wide) {
-            Page.entries.forEachIndexed { i, entry ->
+            pages.forEachIndexed { i, entry ->
                 val label = " ${i + 1}${glyphs.page(entry)} "
                 val used = Canvas.displayWidth(label)
                 if (x + used >= end - 18) return@forEachIndexed
@@ -414,7 +439,7 @@ class Tui(
         canvas.fill(x, y, w, h, bg)
         for (r in y until y + h) canvas.set(x + w - 1, r, "│", p.line, bg)
         var row = y + 1
-        Page.entries.forEachIndexed { i, entry ->
+        pages.forEachIndexed { i, entry ->
             if (row >= y + h) return@forEachIndexed
             val active = entry == page
             if (active) canvas.fill(x + 1, row, w - 3, 1, p.selection)
@@ -458,7 +483,7 @@ class Tui(
         val listW = w - 3
         Skin.well(canvas, p, x + 1, y + 1, listW, h - 2, foot = true)
         var row = y + 1
-        Page.entries.forEachIndexed { i, entry ->
+        pages.forEachIndexed { i, entry ->
             if (row >= y + h - 2) return@forEachIndexed
             val active = entry == page
             if (active) canvas.fill(x + 1, row, listW, 1, Skin.selection(p))
@@ -487,7 +512,7 @@ class Tui(
         }
         heading(y + 1, "Pages")
         var row = y + 2
-        Page.entries.forEachIndexed { i, entry ->
+        pages.forEachIndexed { i, entry ->
             if (row >= y + h - 2) return@forEachIndexed
             val active = entry == page
             canvas.fill(x + 1, row, panelW, 1, if (active) Xp.SELECTION else Xp.TASK_PANEL)
@@ -600,8 +625,8 @@ class Tui(
         val playback = state.playback.value
         when (input) {
             is Input.Key -> when (input.key) {
-                Keys.TAB -> go(Page.entries[(page.ordinal + 1) % Page.entries.size])
-                Keys.BACK_TAB -> go(Page.entries[(page.ordinal + Page.entries.size - 1) % Page.entries.size])
+                Keys.TAB -> go(pages[(pages.indexOf(page) + 1) % pages.size])
+                Keys.BACK_TAB -> go(pages[(pages.indexOf(page) + pages.size - 1) % pages.size])
                 Keys.LEFT -> seekBy(if (input.shift || input.ctrl) -30_000 else -5_000)
                 Keys.RIGHT -> seekBy(if (input.shift || input.ctrl) 30_000 else 5_000)
                 Keys.ESCAPE -> if (page != Page.HOME) go(Page.HOME)

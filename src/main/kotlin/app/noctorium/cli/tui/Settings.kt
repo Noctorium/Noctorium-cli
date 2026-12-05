@@ -429,6 +429,47 @@ object Settings {
                 tui.screen.invalidate()
             }, id = "background"),
         )
+        val season = state.seasonNow()
+        add(
+            Row.Action(
+                "Seasonal themes",
+                value = onOff(preferences.seasons),
+                detail = season?.let { (now, until) -> "Now: ${now.displayName}, until ${until.dayOfMonth} ${until.month.name.lowercase().replaceFirstChar(Char::uppercase)}" }
+                    ?: "Winter, spring, summer and Halloween colours, each in its time; your own theme after",
+                step = { state.setSeasons(!preferences.seasons) },
+                id = "seasons",
+            ),
+        )
+        add(
+            Row.Action(
+                "Density",
+                value = preferences.density.displayName,
+                detail = "Compact leaves out the blank lines between sections",
+                step = { by -> state.setDensity(cycle(app.noctorium.settings.LayoutDensity.entries, preferences.density, by)) },
+                id = "density",
+            ),
+        )
+        // The tabs in the listener's order, the desktop's sidebar's too: one row, which opens a row for each to move.
+        val ordered = pagesInOrder(preferences.sidebar.order)
+        add(
+            Row.Action(
+                "Order of the tabs",
+                value = if (tui.tabOrderOpen) "Close" else ordered.joinToString(" · ") { it.title },
+                step = { tui.tabOrderOpen = !tui.tabOrderOpen },
+                id = "tabOrder",
+            ),
+        )
+        if (tui.tabOrderOpen) ordered.filter { it != Page.SETTINGS }.forEach { tab ->
+            add(
+                Row.Action(
+                    "Tab ${ordered.indexOf(tab) + 1}",
+                    value = tab.title,
+                    detail = "Left or right moves it",
+                    step = { by -> state.updateSidebar { copy(order = movedPage(ordered, tab, if (by < 0) -1 else 1)) } },
+                    id = "tabOrder",
+                ),
+            )
+        }
         add(Row.Gap)
 
         // --- Listening ---

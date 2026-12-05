@@ -77,6 +77,9 @@ object SettingsIndex {
         entry("statusBar", "Status bar", Settings.LOOK, "The codec, the bitrate and the queue's length along the foot of the Playlist layout.", "format", "bitrate", "codec", "sample rate"),
         entry("timeDisplay", "Time on the right", Settings.LOOK, "The song's length, or the time left.", "remaining", "time left", "countdown", "duration"),
         entry("covers", "Covers", Settings.LOOK, "Album covers drawn in half blocks.", "artwork", "album art", "pictures", "images"),
+        entry("seasons", "Seasonal themes", Settings.LOOK, "Colours that come with the time of year, and go after it.", "holiday", "christmas", "halloween", "winter", "summer", "festive"),
+        entry("density", "Density", Settings.LOOK, "Compact leaves out the blank lines between sections.", "compact", "spacing", "dense", "blank lines"),
+        entry("tabOrder", "Order of the tabs", Settings.LOOK, "The pages in your own order, along the top or down the side.", "reorder tabs", "move tabs", "page order", "sidebar order"),
         entry("background", "Background", Settings.LOOK, "The theme's background, or the terminal's own.", "transparent", "terminal colour"),
 
         entry("booster", "Volume booster", Settings.LISTENING, "Louder than full, up to 1000%, behind a limiter.", "louder", "boost", "amplify", "gain", "loudness", "volume"),

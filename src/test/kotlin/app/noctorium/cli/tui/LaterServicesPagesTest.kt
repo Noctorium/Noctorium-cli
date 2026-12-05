@@ -109,7 +109,7 @@ class LaterServicesPagesTest {
         assertEquals("Not connected: Enter signs in", action(tui, "tidal").value)
         assertEquals("Not set: Enter gives its client id and secret", action(tui, "tidalApp").value)
         assertEquals(TidalAuth.redirectUri(), action(tui, "tidalRedirect").value)
-        val shown = frame(tui, "signed-out", h = 120).joinToString("\n")
+        val shown = frame(tui, "signed-out", h = 130).joinToString("\n")
         listOf("Apple Music", "Deezer profile", "Use your own Tidal app", "Tidal redirect address", "http://127.0.0.1:8889/noctorium/tidal").forEach {
             assertTrue(it in shown, "Settings did not show $it\n$shown")
         }

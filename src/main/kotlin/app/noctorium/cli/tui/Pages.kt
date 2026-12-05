@@ -149,7 +149,12 @@ object Pages {
         else -> tui.page.name
     }
 
-    fun rows(tui: Tui): List<Row> = when (tui.page) {
+    /** The page's rows; with Density on Compact, without the blank lines between its sections. */
+    fun rows(tui: Tui): List<Row> = pageRows(tui).let { rows ->
+        if (tui.state.settings.value.preferences.density == app.noctorium.settings.LayoutDensity.COMPACT) rows.filterNot { it == Row.Gap } else rows
+    }
+
+    private fun pageRows(tui: Tui): List<Row> = when (tui.page) {
         // A first start: the setup, on Home, until it is finished or skipped. See SetupStep.
         Page.HOME -> if (!tui.state.settings.value.preferences.setupDone) setupRows(tui) else homeRows(tui)
         Page.SEARCH -> searchRows(tui)
