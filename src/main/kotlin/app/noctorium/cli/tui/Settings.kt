@@ -601,6 +601,12 @@ object Settings {
             step = { state.setNoctoriumEngine(!preferences.noctoriumEngine) },
             id = "noctoriumEngine",
         ))
+        add(Row.Action(
+            "Player",
+            value = if (preferences.noctoriumPlayer) "Noctorium player (new; from the next song)" else "Standard player (mpv)",
+            step = { state.setNoctoriumPlayer(!preferences.noctoriumPlayer) },
+            id = "noctoriumPlayer",
+        ))
         add(Row.Action("Keep songs as they play", value = onOff(preferences.songCache), step = { state.setSongCache(!preferences.songCache) }, id = "songCache"))
         add(Row.Action(
             "Song cache holds at most",

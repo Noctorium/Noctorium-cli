@@ -97,6 +97,7 @@ object SettingsIndex {
         entry("playLinksFromSearch", "Play links pasted into Search at once", Settings.LISTENING, "A music link pasted into the search box plays at once, with no Link page.", "paste", "link", "url"),
         entry("skipNonMusic", "Skip what is not the music in YouTube videos", Settings.LISTENING, "Skips intros and talking in music videos.", "sponsorblock", "intro", "skip"),
         entry("noctoriumEngine", "Engine", Settings.ENGINE, "The original engine (yt-dlp) or the Noctorium engine, which finds YouTube songs faster.", "engine", "yt-dlp", "faster", "noctorium engine", "default engine"),
+        entry("noctoriumPlayer", "Player", Settings.ENGINE, "The standard player (mpv) or Noctorium's own, which is new and has no equaliser or booster yet.", "player", "mpv", "noctorium player", "own player"),
         entry("songCache", "Keep songs as they play", Settings.ENGINE, "Each song kept once loaded, to play again at once and offline.", "cache", "offline", "keep", "storage"),
         entry("songCacheSize", "Song cache holds at most", Settings.ENGINE, "The most the kept songs take before the oldest make room.", "cache size", "storage", "space"),
         entry("songCacheClear", "Empty the song cache", Settings.ENGINE, "Deletes every kept song.", "clear cache", "empty", "delete"),

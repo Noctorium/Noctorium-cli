@@ -6,7 +6,6 @@ import app.noctorium.cli.tui.WebSwitch
 import app.noctorium.cli.update.CliUpdates
 import app.noctorium.core.AppState
 import app.noctorium.playback.AudioAnalysis
-import app.noctorium.playback.MpvPlaybackEngine
 import app.noctorium.settings.AppDirectories
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.EncodeHintType
@@ -574,7 +573,7 @@ class WebPlayer(
 
     companion object {
         fun engineFor(parts: CliParts, preferBrowser: Boolean): SwitchingEngine = SwitchingEngine(
-            computer = MpvPlaybackEngine(parts.backend, downloadedFile = parts.downloads::localFile, songCache = app.noctorium.playback.SongCache.inAppFolder()),
+            computer = parts.computerEngine(),
             browser = BrowserEngine(parts.backend, parts.downloads::localFile),
             start = if (preferBrowser) Output.BROWSER else Output.COMPUTER,
         )

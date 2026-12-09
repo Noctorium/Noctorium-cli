@@ -318,6 +318,7 @@ class WebCommands(
             "timeDisplay" -> state.setTimeDisplay(TimeDisplay.valueOf(command.string("name") ?: return "No choice"))
             "skipNonMusic" -> state.setSkipNonMusic(command.bool("on") ?: return "On or off?")
             "noctoriumEngine" -> state.setNoctoriumEngine(command.bool("on") ?: return "On or off?")
+            "noctoriumPlayer" -> state.setNoctoriumPlayer(command.bool("on") ?: return "On or off?")
             "youtubeHistory" -> state.setYouTubeHistory(command.bool("on") ?: return "On or off?")
             "playLinksFromSearch" -> state.setPlayLinksFromSearch(command.bool("on") ?: return "On or off?")
             "discord" -> state.setDiscordPresence(command.bool("on") ?: return "On or off?")

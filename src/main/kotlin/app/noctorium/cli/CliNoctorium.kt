@@ -7,6 +7,10 @@ import app.noctorium.discord.DiscordPresenceManager
 import app.noctorium.downloads.AudioConverter
 import app.noctorium.downloads.DownloadManager
 import app.noctorium.playback.AccountProbe
+import app.noctorium.playback.ChosenPlaybackEngine
+import app.noctorium.playback.MpvPlaybackEngine
+import app.noctorium.playback.NoctoriumPlaybackEngine
+import app.noctorium.playback.SongCache
 import app.noctorium.playback.PlaybackEngine
 import app.noctorium.playback.QueueStore
 import app.noctorium.playback.YtDlpService
@@ -32,6 +36,12 @@ class CliParts(
 
     /** Updating this copy: found out once, when something first asks, and shared by everything that does. */
     val updates: CliUpdates by lazy { CliUpdates.forThisCopy(Version.parse(cliVersion)) }
+
+    /** This computer's player: the standard one (mpv), or Noctorium's own when Settings says so. */
+    fun computerEngine(): ChosenPlaybackEngine = ChosenPlaybackEngine(
+        standard = MpvPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = SongCache.inAppFolder()),
+        buildOurs = { NoctoriumPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = SongCache.inAppFolder()) },
+    )
 }
 
 /**
@@ -58,6 +68,8 @@ fun cliAppState(parts: CliParts, engine: PlaybackEngine, interactive: Boolean = 
     system = parts.bridge,
     downloads = parts.downloads,
     playbackEngine = engine,
+    // Inside the switch between this computer and the browser, for `noctorium web`.
+    chosenPlayer = engine as? ChosenPlaybackEngine ?: (engine as? app.noctorium.cli.web.SwitchingEngine)?.computer as? ChosenPlaybackEngine,
     accountProbe = AccountProbe(),
     discordPresence = DiscordPresenceManager(),
     deviceName = { deviceName() },
