@@ -812,6 +812,7 @@ data class WNoctorium(val signedIn: Boolean, val name: String? = null, val email
 data class WPerson(
     val username: String, val name: String, val avatar: String? = null, val following: Boolean, val followsYou: Boolean, val friends: Boolean,
     val line: String, val followLabel: String, val about: String,
+    val visible: Boolean = true, val nowPlaying: app.noctorium.account.PersonTrack? = null, val recentPlays: List<app.noctorium.account.PersonPlay>? = null,
 )
 
 @Serializable
@@ -1194,7 +1195,7 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
         )
     }
 
-    private fun Person.wire() = WPerson(username, name, avatarUrl, following, followsYou, friends, line, followLabel, about)
+    private fun Person.wire() = WPerson(username, name, avatarUrl, following, followsYou, friends, line, followLabel, about, visible, nowPlaying, recentPlays)
 
     fun people(): JsonElement {
         val p = state.people.value

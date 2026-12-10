@@ -361,27 +361,6 @@ class WebPlayer(
                 val reply = buildJsonObject { if (problem == null) put("ok", true) else put("error", problem) }
                 call.respondText(reply.toString(), ContentType.Application.Json, if (problem == null) HttpStatusCode.OK else HttpStatusCode.BadRequest)
             }
-            // Song Find: twelve seconds or less of what the page's microphone heard, 16 kHz mono 16-bit, little-endian.
-            // Shazam is asked from here, with only the fingerprint; the song comes back with what to play for it.
-            post("/api/songfind") {
-                if (!authorised(call) || !fromThisPage(call)) {
-                    return@post call.respondText("""{"error":"No key"}""", ContentType.Application.Json, HttpStatusCode.Unauthorized)
-                }
-                val bytes = withContext(Dispatchers.IO) { call.receiveStream().use { it.readNBytes(SONG_FIND_MAX_BYTES) } }
-                val samples = ShortArray(bytes.size / 2) { ((bytes[it * 2].toInt() and 0xff) or (bytes[it * 2 + 1].toInt() shl 8)).toShort() }
-                val reply = try {
-                    val song = app.noctorium.songfind.Shazam().identify(samples)
-                    buildJsonObject {
-                        if (song != null) {
-                            put("song", kotlinx.serialization.json.Json.parseToJsonElement(songJson(song)))
-                            state.playableFound(song)?.let { put("track", kotlinx.serialization.json.Json.encodeToJsonElement(WTrack.serializer(), it.wire())) }
-                        }
-                    }
-                } catch (error: app.noctorium.songfind.SongFindException) {
-                    buildJsonObject { put("error", error.message) }
-                }
-                call.respondText(reply.toString(), ContentType.Application.Json)
-            }
             webSocket("/api/live") {
                 if (!authorised(call) || !fromThisPage(call)) {
                     close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "No key"))
@@ -577,19 +556,6 @@ class WebPlayer(
             browser = BrowserEngine(parts.backend, parts.downloads::localFile),
             start = if (preferBrowser) Output.BROWSER else Output.COMPUTER,
         )
-
-        /** Twelve seconds at 16 kHz, 16-bit: all Shazam is ever asked about. */
-        private const val SONG_FIND_MAX_BYTES = 16_000 * 2 * 12
-
-        /** A found song as the page reads it. */
-        private fun songJson(song: app.noctorium.songfind.FoundSong): String = buildJsonObject {
-            put("title", song.title)
-            put("artist", song.artist)
-            song.album?.let { put("album", it) }
-            song.year?.let { put("year", it) }
-            song.cover?.let { put("cover", it) }
-            song.page?.let { put("page", it) }
-        }.toString()
 
         private const val MISSING_PAGE ="""<!doctype html><meta charset="utf-8"><title>Noctorium</title>
 <body style="background:#000;color:#f8f4ff;font:16px system-ui;display:grid;place-items:center;height:100vh;margin:0">
