@@ -138,6 +138,8 @@ class SwitchingEngine(
     override fun setSongCache(on: Boolean, maxBytes: Long) = computer.setSongCache(on, maxBytes)
     override fun songCacheBytes(): Long = computer.songCacheBytes()
     override fun clearSongCache() = computer.clearSongCache()
+    override suspend fun loadAhead(track: Track, address: String) = computer.loadAhead(track, address)
+    override suspend fun setSameLoudness(on: Boolean) = computer.setSameLoudness(on)
 
     /** Both are told, as with looping, so switching mid-song keeps the sound the listener chose where it can. */
     override suspend fun setEqualizer(settings: app.noctorium.settings.EqualizerSettings) {

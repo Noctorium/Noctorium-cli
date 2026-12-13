@@ -39,7 +39,7 @@ class CliParts(
 
     /** This computer's player: the standard one (mpv), or Noctorium's own when Settings says so. */
     fun computerEngine(): ChosenPlaybackEngine = ChosenPlaybackEngine(
-        standard = MpvPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = SongCache.inAppFolder()),
+        standard = MpvPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = SongCache.inAppFolder(), songLevels = app.noctorium.playback.SongLevels.inAppFolder()),
         buildOurs = { NoctoriumPlaybackEngine(backend, downloadedFile = downloads::localFile, songCache = SongCache.inAppFolder()) },
     )
 }

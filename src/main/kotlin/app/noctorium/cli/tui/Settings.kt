@@ -548,6 +548,7 @@ object Settings {
                 id = "keepQueue",
             ),
         )
+        add(Row.Action("Same loudness for every song", value = onOff(preferences.sameLoudness), step = { state.setSameLoudness(!preferences.sameLoudness) }, id = "sameLoudness"))
         add(
             Row.Action(
                 "Crossfade",
@@ -608,6 +609,7 @@ object Settings {
             id = "noctoriumPlayer",
         ))
         add(Row.Action("Keep songs as they play", value = onOff(preferences.songCache), step = { state.setSongCache(!preferences.songCache) }, id = "songCache"))
+        add(Row.Action("Load the next song ahead", value = onOff(preferences.loadNextAhead), step = { state.setLoadNextAhead(!preferences.loadNextAhead) }, id = "loadNextAhead"))
         add(Row.Action(
             "Song cache holds at most",
             value = SongCache.describe(preferences.songCacheMb * SongCache.MB),
