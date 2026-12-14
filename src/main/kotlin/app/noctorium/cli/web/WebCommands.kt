@@ -315,6 +315,7 @@ class WebCommands(
             "lookFile" -> state.takeLookFile(command.string("text").orEmpty()) ?: return "That file is not a Noctorium look"
             "homeLayout" -> state.setHomeLayout(choice<app.noctorium.settings.HomeLayout>(command.string("name")) ?: return "No such layout")
             "serviceBadgeStyle" -> state.setServiceBadgeStyle(choice<ServiceBadgeStyle>(command.string("name")) ?: return "No such badges")
+            "appIconStyle" -> state.setAppIconStyle(choice<app.noctorium.settings.AppIconStyle>(command.string("name")) ?: return "No such icon")
             "timeDisplay" -> state.setTimeDisplay(TimeDisplay.valueOf(command.string("name") ?: return "No choice"))
             "skipNonMusic" -> state.setSkipNonMusic(command.bool("on") ?: return "On or off?")
             "noctoriumEngine" -> state.setNoctoriumEngine(command.bool("on") ?: return "On or off?")

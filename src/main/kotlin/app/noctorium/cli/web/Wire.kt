@@ -29,6 +29,7 @@ import app.noctorium.settings.ProgressBarStyle
 import app.noctorium.settings.QueueColumn
 import app.noctorium.settings.ScrobbleServiceState
 import app.noctorium.settings.ServiceBadgeStyle
+import app.noctorium.settings.AppIconStyle
 import app.noctorium.settings.SpotifyDataImportState
 import app.noctorium.settings.ThemeGlow
 import app.noctorium.settings.ThemePreset
@@ -743,6 +744,9 @@ data class WSettings(
      */
     val serviceBadgeStyle: String = ServiceBadgeStyle.MARKS.name,
     val serviceBadgeStyles: List<WChoice> = emptyList(),
+    /** Noctorium's own icon, by AppIconStyle's name -- NEW or CLASSIC -- and the choices; the page and the shells show it. */
+    val appIconStyle: String = AppIconStyle.NEW.name,
+    val appIconStyles: List<WChoice> = emptyList(),
     val lastfm: WService,
     /** Libre.fm, signed in to as Last.fm is. */
     val librefm: WService,
@@ -1104,6 +1108,8 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
                 soundPreset = app.noctorium.settings.SoundPreset.of(p)?.name,
                 serviceBadgeStyle = p.serviceBadgeStyle.name,
                 serviceBadgeStyles = ServiceBadgeStyle.entries.map { WChoice(it.name, it.displayName, it.description) },
+                appIconStyle = p.appIconStyle.name,
+                appIconStyles = AppIconStyle.entries.map { WChoice(it.name, it.displayName, it.description) },
                 bandcamp = WBandcamp(
                     username = p.bandcampUsername,
                     fanName = s.bandcamp.fanName,
