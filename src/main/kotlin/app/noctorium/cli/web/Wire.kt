@@ -260,6 +260,8 @@ data class WLibrary(
     val enriching: Boolean,
     /** The artist whose page is open, for the page to show as theirs. */
     val artist: WArtistPage? = null,
+    /** The pinned playlists' keys, `local:<id>` for Noctorium's own and [WPlaylist.key] for a service's. */
+    val pinned: List<String> = emptyList(),
 )
 
 @Serializable
@@ -944,7 +946,9 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
     }
 
     fun library(): JsonElement {
-        val l = state.library.value
+        // In the Library's order: pinned first, then the latest played.
+        val preferences = state.settings.value.preferences
+        val l = state.library.value.ordered(preferences)
         return wireJson.encodeToJsonElement(
             WLibrary(
                 // The open smart playlist's chosen songs stand in for its stored (empty) ones, since the page lists it from here.
@@ -959,6 +963,7 @@ class Wire(private val state: AppState, private val engine: SwitchingEngine, pri
                         a.sections.map { WArtistRow(it.title, it.playlists.map { p -> p.wire() }) },
                     )
                 },
+                pinned = preferences.pinnedPlaylists,
             ),
         )
     }

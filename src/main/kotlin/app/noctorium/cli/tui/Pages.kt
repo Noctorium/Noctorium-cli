@@ -454,7 +454,8 @@ object Pages {
     }
 
     private fun libraryRows(tui: Tui): List<Row> = buildList {
-        val library = tui.state.library.value
+        // In the Library's order: pinned first, then the latest played.
+        val library = tui.state.library.value.ordered(tui.state.settings.value.preferences)
         val local = library.openLocalPlaylist
         val open = library.openPlaylist
         if (tui.libraryOpen && local != null) {

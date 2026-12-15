@@ -202,6 +202,8 @@ class WebPlayer(
         scope.launch { state.radio.collect { it.problem?.let { m -> notice(m) } } }
         state.ui.marks("home", "search")
         state.library.marks("library")
+        // The library part is in the Library's order, pins first: a pin or a play reorders it.
+        state.settings.map { it.preferences.pinnedPlaylists to it.preferences.playlistPlayedAt }.distinctUntilChanged().marks("library")
         state.likes.marks("likes")
         state.lyrics.marks("lyrics")
         state.settings.marks("settings")

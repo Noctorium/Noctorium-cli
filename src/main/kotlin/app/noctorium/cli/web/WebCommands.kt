@@ -163,6 +163,7 @@ class WebCommands(
                 )
             }
             "closePlaylist" -> state.closePlaylist()
+            "togglePin" -> state.togglePin(command.string("key") ?: return "Which playlist?")
             "openLocal" -> state.openLocalPlaylist(state.library.value.localPlaylists.firstOrNull { it.id == command.string("id") } ?: return "No such playlist")
             "closeLocal" -> state.closeLocalPlaylist()
             "createSmart" -> {
