@@ -2,7 +2,7 @@ package app.noctorium.cli.tui
 
 import app.noctorium.cli.CliParts
 import app.noctorium.cli.cliAppState
-import app.noctorium.cli.web.WebPlayer
+import app.noctorium.web.WebPlayer
 import app.noctorium.playback.PlaybackStatus
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import kotlin.test.Test
@@ -20,7 +20,7 @@ class LiveSearchLinkCheck {
     fun `a link typed into search and Enter plays`() {
         assumeTrue(System.getProperty("noctorium.live") == "true", "live test: -Dnoctorium.live=true")
         val parts = CliParts()
-        val engine = WebPlayer.engineFor(parts, preferBrowser = false)
+        val engine = app.noctorium.cli.webEngine(parts, preferBrowser = false)
         val state = cliAppState(parts, engine)
         val tui = Tui(state, parts, web = null)
         try {

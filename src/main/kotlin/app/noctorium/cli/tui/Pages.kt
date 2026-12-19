@@ -1,6 +1,6 @@
 package app.noctorium.cli.tui
 
-import app.noctorium.cli.AutoplayState
+import app.noctorium.web.AutoplayState
 import app.noctorium.core.LinkState
 import app.noctorium.core.LinkStatus
 import app.noctorium.core.SearchMode

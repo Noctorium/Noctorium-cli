@@ -40,20 +40,16 @@ kotlin {
     compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
 }
 
-val ktorVersion = "3.1.3"
-
 dependencies {
     implementation(project(":core"))
     implementation(project(":jvm"))
+    // `noctorium web`: the server and the page, from Noctorium-Base.
+    implementation(project(":web"))
 
     // The terminal: raw keys, its size, and writing to it, on Windows consoles as well as Unix ones. The
     // JNI provider carries its own natives for both, so nothing has to be installed.
     implementation("org.jline:jline:3.29.0")
 
-    // `noctorium web`: an HTTP server and a WebSocket for the browser player.
-    implementation("io.ktor:ktor-server-core:$ktorVersion")
-    implementation("io.ktor:ktor-server-cio:$ktorVersion")
-    implementation("io.ktor:ktor-server-websockets:$ktorVersion")
 
     // QR codes, drawn in the terminal for a phone to scan: signing in, and opening the web player.
     implementation("com.google.zxing:core:3.5.3")
@@ -107,63 +103,6 @@ tasks.processResources {
         rename { "noctorium-cli-version.properties" }
     }
 }
-
-// --- The browser player, built from noctorium-web-player and carried inside the jar ---
-
-/**
- * Where the web player's source is: a checkout named by NOCTORIUM_WEB, one beside this repository, or the
- * web/ submodule. Null when there is none, and then the program says so at `noctorium web` rather than
- * serving an empty page.
- */
-val webCheckout: File? = listOfNotNull(
-    System.getenv("NOCTORIUM_WEB")?.takeIf { it.isNotBlank() }?.let(::file),
-    file("../noctorium-web-player"),
-    file("web"),
-).firstOrNull { File(it, "package.json").isFile }
-
-val npm = if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) "npm.cmd" else "npm"
-
-val buildWebPlayer by tasks.registering(Exec::class) {
-    description = "Builds the browser player with npm, if its source is here."
-    val source = webCheckout
-    val skip = findProperty("skipWeb") != null
-    onlyIf { source != null && !skip }
-    if (source != null) {
-        workingDir = source
-        inputs.dir(File(source, "src"))
-        inputs.files(File(source, "package.json"), File(source, "index.html"))
-        inputs.files(fileTree(source) { include("vite.config.*", "tsconfig*.json", "package-lock.json") })
-        inputs.files(fileTree(source) { include("public/**") })
-        outputs.dir(File(source, "dist"))
-        // ci when node_modules is missing, so a clean checkout builds -- and when the lockfile has moved on since
-        // the last install, so a web player that gained a dependency (vitest, once) does not fail its type check
-        // in a checkout that installed the old set. npm records what it installed in node_modules/.package-lock.json.
-        val lock = File(source, "package-lock.json")
-        val installed = File(source, "node_modules/.package-lock.json")
-        val stale = !File(source, "node_modules").isDirectory || (lock.isFile && (!installed.isFile || lock.lastModified() > installed.lastModified()))
-        val install = if (stale) "$npm ci && " else ""
-        if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
-            commandLine("cmd", "/c", "${install}$npm run build")
-        } else {
-            commandLine("sh", "-c", "${install}$npm run build")
-        }
-    }
-}
-
-val webResources = layout.buildDirectory.dir("generated/web")
-
-val copyWebPlayer by tasks.registering(Sync::class) {
-    dependsOn(buildWebPlayer)
-    val source = webCheckout
-    if (source != null) from(File(source, "dist"))
-    into(webResources.map { it.dir("web") })
-}
-
-sourceSets.main {
-    resources.srcDir(webResources)
-}
-
-tasks.processResources { dependsOn(copyWebPlayer) }
 
 // --- A folder that runs on a machine with no Java: jlink's runtime, and jpackage's launcher ---
 

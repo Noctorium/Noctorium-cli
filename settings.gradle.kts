@@ -35,3 +35,6 @@ include(":core")
 project(":core").projectDir = File(baseCheckout, "core")
 include(":jvm")
 project(":jvm").projectDir = File(baseCheckout, "jvm")
+// The web player's server: `noctorium web`, and the desktop app's front-ends.
+include(":web")
+project(":web").projectDir = File(baseCheckout, "web")

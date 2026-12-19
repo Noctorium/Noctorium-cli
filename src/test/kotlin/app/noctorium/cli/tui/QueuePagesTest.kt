@@ -1,6 +1,6 @@
 package app.noctorium.cli.tui
 
-import app.noctorium.cli.AutoplayState
+import app.noctorium.web.AutoplayState
 import app.noctorium.cli.BandcampStandIn
 import app.noctorium.cli.BandcampStandIn.waitFor
 import app.noctorium.cli.CliParts

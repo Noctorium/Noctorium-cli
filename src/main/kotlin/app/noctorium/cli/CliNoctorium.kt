@@ -69,7 +69,7 @@ fun cliAppState(parts: CliParts, engine: PlaybackEngine, interactive: Boolean = 
     downloads = parts.downloads,
     playbackEngine = engine,
     // Inside the switch between this computer and the browser, for `noctorium web`.
-    chosenPlayer = engine as? ChosenPlaybackEngine ?: (engine as? app.noctorium.cli.web.SwitchingEngine)?.computer as? ChosenPlaybackEngine,
+    chosenPlayer = engine as? ChosenPlaybackEngine ?: (engine as? app.noctorium.web.SwitchingEngine)?.computer as? ChosenPlaybackEngine,
     accountProbe = AccountProbe(),
     discordPresence = DiscordPresenceManager(),
     deviceName = { deviceName() },

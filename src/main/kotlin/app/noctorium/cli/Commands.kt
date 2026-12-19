@@ -7,7 +7,7 @@ import app.noctorium.cli.tui.formatTime
 import app.noctorium.cli.tui.kind
 import app.noctorium.cli.tui.wrapWords
 import app.noctorium.cli.update.CliUpdates
-import app.noctorium.cli.web.WebPlayer
+import app.noctorium.web.WebPlayer
 import app.noctorium.core.AppState
 import app.noctorium.core.SearchMode
 import app.noctorium.domain.Playlist
@@ -171,9 +171,9 @@ object Commands {
         replaceOldYtDlp()
         // Whatever an interrupted update left beside the folder, cleared before anything else is started.
         runCatching { parts.updates.installer.tidy() }
-        val engine = WebPlayer.engineFor(parts, preferBrowser = false)
+        val engine = webEngine(parts, preferBrowser = false)
         val state = state(parts, engine, interactive = true)
-        val web = WebPlayer(state, parts, engine)
+        val web = WebPlayer(state, CliWebHost(parts), engine)
         return try {
             val tui = Tui(state, parts, web.asSwitch(), startWith)
             if (!tui.screen.interactive) {
@@ -268,9 +268,9 @@ object Commands {
         if (!ensureTools(quiet = false)) return 1
         replaceOldYtDlp()
         runCatching { parts.updates.installer.tidy() }
-        val engine = WebPlayer.engineFor(parts, preferBrowser = true)
+        val engine = webEngine(parts, preferBrowser = true)
         val state = state(parts, engine, interactive = true)
-        val web = WebPlayer(state, parts, engine)
+        val web = WebPlayer(state, CliWebHost(parts), engine)
         val out = Out()
         val problem = web.start(port, network)
         if (problem != null) {

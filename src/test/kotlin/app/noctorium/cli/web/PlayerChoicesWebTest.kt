@@ -1,5 +1,8 @@
 package app.noctorium.cli.web
 
+import app.noctorium.web.*
+import app.noctorium.cli.CliWebHost
+
 import app.noctorium.cli.BandcampStandIn
 import app.noctorium.cli.BandcampStandIn.waitFor
 import app.noctorium.cli.CliParts
@@ -325,7 +328,7 @@ class PlayerChoicesWebTest {
 
     @Test
     fun `a page that shows a visualiser is sent the computer's frames, and the player measures only while one does`() {
-        val player = WebPlayer(state, parts, engine).also { web = it }
+        val player = WebPlayer(state, CliWebHost(parts), engine).also { web = it }
         assertNull(player.start(preferredPort = 20_000 + (System.nanoTime() % 20_000).toInt(), network = false))
         val port = URI(player.localAddress!!).port
         val received = LinkedBlockingQueue<JsonObject>()
@@ -385,7 +388,7 @@ class PlayerChoicesWebTest {
     fun `Noctorium Connect is switched from the page, which is told so even when nothing else about Connect changes`() {
         // With nobody signed in to a Noctorium account, as here, Connect is not running either way: switching it
         // changes the setting and nothing else, which is when the page used not to hear of it.
-        val player = WebPlayer(state, parts, engine).also { web = it }
+        val player = WebPlayer(state, CliWebHost(parts), engine).also { web = it }
         assertNull(player.start(preferredPort = 20_000 + (System.nanoTime() % 20_000).toInt(), network = false))
         val port = URI(player.localAddress!!).port
         // Everything the page is sent, kept in order: the settings part and the connect part come in either order.
