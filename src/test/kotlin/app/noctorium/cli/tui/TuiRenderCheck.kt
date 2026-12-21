@@ -205,7 +205,7 @@ class TuiRenderCheck {
                 tui.overlays.addLast(Overlay.Help)
                 write(folder, "$name-help", tui)
                 tui.overlays.clear()
-                tui.overlays.addLast(Overlay.Checklist("Hybrid search asks", listOf("YouTube Music", "SoundCloud", "Bandcamp", "Spotify", "VK Music"), listOf(0, 2), "Spotify only while its songs play on Spotify") {})
+                tui.overlays.addLast(Overlay.Checklist("Hybrid search asks", listOf("YouTube Music", "SoundCloud", "Bandcamp", "Spotify", "Deezer"), listOf(0, 2), "Spotify only while its songs play on Spotify") {})
                 write(folder, "$name-checklist", tui)
                 tui.overlays.clear()
                 tui.toast("Theme: ${Settings.themeName(theme)}")
@@ -713,7 +713,7 @@ class TuiRenderCheck {
     }
 
     /**
-     * Apple Music, Deezer and Tidal in Settings, each under the beta warning, as Spotify, Bandcamp and VK now are:
+     * Apple Music, Deezer and Tidal in Settings, each under the beta warning, as Spotify and Bandcamp now are:
      * signed out and signed in, under a dark theme, a light one and the Windows ones, wide and narrow; what Enter opens
      * on each; Tidal over ssh; the search finding them; and their songs, albums and artists badged in a search of them.
      * The services are stand-ins, every sign-in is made up and in memory, and the clipboard and the browser are written

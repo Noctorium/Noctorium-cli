@@ -59,7 +59,7 @@ class CliParts(
  * [interactive] is the player and `noctorium web`, which are opened to be used. Only they read Home and the
  * likes at launch, and only they keep the queue between launches and pick it up again. Every other command
  * does one thing and stops, and is started many times a day: a dozen of them should not be a dozen readings of
- * every library -- the traffic VK freezes accounts for -- and none of them should put back a queue it is never
+ * every library, and none of them should put back a queue it is never
  * going to play, or write the kept one again with nothing playing, which would lose where it was left.
  */
 fun cliAppState(parts: CliParts, engine: PlaybackEngine, interactive: Boolean = false): AppState = AppState(
@@ -79,8 +79,7 @@ fun cliAppState(parts: CliParts, engine: PlaybackEngine, interactive: Boolean = 
     checkForUpdatesAtLaunch = false,
     refreshAtLaunch = interactive,
     queueStore = keptQueue(interactive),
-    // The desktop app may share this computer's credential store, and a VK session cannot be shared: VK
-    // replaces its cookies as it renews them, so two programs holding one would sign each other out.
+    // The desktop app may share this computer's credential store: its own sessions are kept apart.
     sessionNamespace = "cli",
 ).also { it.soundDecoder = { file -> app.noctorium.downloads.SoundDecoder.decode(file) } }
 

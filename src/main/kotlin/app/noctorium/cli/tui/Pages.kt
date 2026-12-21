@@ -363,7 +363,7 @@ object Pages {
         }
         if (ui.searchQuery.isBlank()) {
             add(Row.Note("Type what you are looking for. Every service is searched at once; Tab changes which."))
-            add(Row.Note("Or one service for one search: !ytm, !sc, !sp, !bc, !vk, !am, !dz or !td before or after the words, !all for every one."))
+            add(Row.Note("Or one service for one search: !ytm, !sc, !sp, !bc, !am, !dz or !td before or after the words, !all for every one."))
             return@buildList
         }
         /*
@@ -488,11 +488,11 @@ object Pages {
             add(Row.Gap)
         }
         val byService = library.playlists.filterNot { it.isLikedCollection() }.groupBy { it.provider }
-        // Bandcamp's are a fan's collection, a playlist for each release, and their wishlist; VK's, My music
-        // and then the account's playlists; Deezer's, a public profile's playlists, loved tracks and albums.
+        // Bandcamp's are a fan's collection, a playlist for each release, and their wishlist; Deezer's, a public
+        // profile's playlists, loved tracks and albums.
         listOf(
             ProviderType.YOUTUBE_MUSIC, ProviderType.YOUTUBE_VIDEO, ProviderType.SOUNDCLOUD, ProviderType.SPOTIFY,
-            ProviderType.BANDCAMP, ProviderType.VK, ProviderType.APPLE_MUSIC, ProviderType.DEEZER, ProviderType.TIDAL,
+            ProviderType.BANDCAMP, ProviderType.APPLE_MUSIC, ProviderType.DEEZER, ProviderType.TIDAL,
         ).forEach { provider ->
             val lists = byService[provider].orEmpty()
             if (lists.isEmpty()) return@forEach
@@ -1007,13 +1007,12 @@ object Tracks {
 
     /**
      * What the download and save keys say on a track that may not be kept (see AppState.canKeep): Bandcamp's,
-     * streamed to be heard on the way to being bought, and VK's, which VK licenses for playing and not for
-     * keeping. Said here rather than left to core, which would refuse as well, so that "Downloading…" is never
+     * streamed to be heard on the way to being bought. Said here rather than left to core, which would refuse as well, so that "Downloading…" is never
      * shown for a download that is not going to happen.
      */
+    @Suppress("UNUSED_PARAMETER")
     fun notKept(tui: Tui, track: Track) = tui.toast(
-        if (track.provider == ProviderType.VK) "VK's songs play here but cannot be downloaded (${tui.key(KeyAction.OPEN_PAGE)} opens it on VK)"
-        else "Bandcamp's songs are for listening here; to keep one, buy it on its page (${tui.key(KeyAction.OPEN_PAGE)} opens it)",
+        "Bandcamp's songs are for listening here; to keep one, buy it on its page (${tui.key(KeyAction.OPEN_PAGE)} opens it)",
         Row.Tone.WARN,
         6,
     )

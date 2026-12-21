@@ -746,27 +746,7 @@ object Settings {
                 id = "bandcampGenres",
             ),
         )
-        // VK: a browser's vk.ru session, pasted, since there is no browser here to sign in with.
-        val vk = settings.vk
-        betaWarning(ProviderType.VK)
-        add(
-            Row.Action(
-                "VK Music",
-                value = when {
-                    vk.checking -> "Checking with VK…"
-                    vk.connected -> "Signed in as ${vk.accountName}"
-                    else -> "Not signed in: Enter says how"
-                },
-                tone = when {
-                    vk.checking -> Row.Tone.QUIET
-                    vk.connected -> Row.Tone.GOOD
-                    else -> Row.Tone.QUIET
-                },
-                run = { if (!vk.checking) tui.overlays.addLast(vkMenu(tui)) },
-                id = "vk",
-            ),
-        )
-        vk.message?.let { add(Row.Note(it)) }
+
         // Apple Music, Deezer and Tidal are searched, and their links opened, with nothing set up here; what is set up
         // adds the library and Home's rows. None of them hands out its audio, so every song is matched on YouTube Music.
         addAll(appleMusic(tui))
@@ -1428,23 +1408,6 @@ object Settings {
         return runCatching { Path.of(text) }.getOrNull()
     }
 
-    /**
-     * VK, signed in or not. Signing in is pasting a browser's session, after saying plainly what that means:
-     * a terminal cannot show VK's sign-in page, and VK gives no other way in.
-     */
-    private fun vkMenu(tui: Tui): Overlay {
-        val state = tui.state
-        if (!state.settings.value.vk.connected) return vkNotice(tui)
-        return Overlay.Picker(
-            "VK Music",
-            listOf(
-                "Sign in again, with another browser's cookies…" to { tui.overlays.addLast(vkNotice(tui)) },
-                "Sign out" to {
-                    tui.overlays.addLast(Overlay.Confirm("Sign out of VK here?", "The session is forgotten on this computer; nothing changes at VK.") { state.disconnectVk() })
-                },
-            ),
-        )
-    }
 
     /**
      * [provider]'s beta warning above its sign-in, where it has one: core decides which services are in beta and
@@ -1677,13 +1640,6 @@ object Settings {
         )
     }
 
-    private fun vkNotice(tui: Tui): Overlay = Overlay.Notice("Signing in to VK", listOfNotNull(ProviderType.VK.betaWarning) + VK_NOTICE + VK_COOKIES_HOW) {
-        tui.overlays.addLast(
-            Overlay.Prompt("VK cookies", "p and remixsid, pasted as they are: p=…; remixsid=…", secret = true) { text ->
-                if (text.isNotBlank()) tui.state.completeVkSignIn(text)
-            },
-        )
-    }
 
     /** Which services a Hybrid search asks, ticked in a list of all of them and kept once it is put away. */
     private fun hybridSearch(tui: Tui): Overlay {
@@ -1693,7 +1649,7 @@ object Settings {
             "Hybrid search asks",
             HYBRID_SERVICES.map { it.displayName },
             HYBRID_SERVICES.indices.filter { HYBRID_SERVICES[it] in asked },
-            "Spotify only while its songs play on Spotify; VK once signed in; Tidal with an app",
+            "Spotify only while its songs play on Spotify; Tidal with an app",
         ) { chosen ->
             val wanted = chosen.map { HYBRID_SERVICES[it] }.toSet()
             // Added before any is taken out, so the list is never empty on the way: core keeps one at least.
@@ -1765,8 +1721,7 @@ object Settings {
     private val HYBRID_SERVICES = HYBRID_SEARCH_SERVICES
 
     /** Shown here, by `noctorium login`, and on the web; kept with the web player's code in Noctorium-Base. */
-    val VK_NOTICE = app.noctorium.web.ServiceHelp.VK_NOTICE
-    val VK_COOKIES_HOW = app.noctorium.web.ServiceHelp.VK_COOKIES_HOW
+
     val APPLE_MUSIC_HOW = app.noctorium.web.ServiceHelp.APPLE_MUSIC_HOW
 
     /** What Tidal's sign-in needs over ssh, said before it is begun: shown here, and by `noctorium login tidal`. */

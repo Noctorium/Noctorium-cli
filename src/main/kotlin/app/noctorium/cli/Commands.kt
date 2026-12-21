@@ -32,7 +32,7 @@ import app.noctorium.spotify.SPOTIFY_PUBLIC_PLAYLIST_LIMITS
 import app.noctorium.spotify.spotifyPlaylistIdIn
 import app.noctorium.tidal.TidalApplication
 import app.noctorium.update.Version
-import app.noctorium.vk.VkCookies
+
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -54,7 +54,7 @@ import java.nio.file.Path
  */
 object Commands {
     private val usage = """
-        |Noctorium $cliVersion — YouTube Music, SoundCloud, Bandcamp, Spotify, VK, Apple Music, Deezer and Tidal,
+        |Noctorium $cliVersion — YouTube Music, SoundCloud, Bandcamp, Spotify, Apple Music, Deezer and Tidal,
         |in a terminal and a browser.
         |
         |  noctorium                     the player, in this terminal
@@ -76,8 +76,7 @@ object Commands {
         |                                with no name, the one Noctorium on this computer shows
         |  noctorium login spotify       Spotify's own sign-in, in a browser on this computer
         |      --premium                   Premium: its songs play in your Spotify app
-        |  noctorium login vk            VK, through a signed-in browser's session; says what that means
-        |      --cookies <text|file>       "p=…; remixsid=…", or a cookies.txt holding them
+
         |  noctorium login deezer <profile>
         |                                a public Deezer profile, by its link or number; no password
         |  noctorium login tidal         Tidal's own sign-in, in a browser on this computer, through
@@ -85,7 +84,7 @@ object Commands {
         |      --secret <secret>           its secret too, to search Tidal without signing in
         |  noctorium login applemusic    Apple Music, with a signed-in browser's media-user-token
         |      --token <text|file>         the cookie, or a Cookie: line with it in
-        |  noctorium logout <service>    youtube, soundcloud, bandcamp, spotify, vk, applemusic, deezer,
+        |  noctorium logout <service>    youtube, soundcloud, bandcamp, spotify, applemusic, deezer,
         |                                tidal, lastfm, librefm or listenbrainz
         |  noctorium spotify devices     where your Spotify is open, to play its songs there (Premium)
         |  noctorium spotify device <name|any>
@@ -326,7 +325,7 @@ object Commands {
         val service = words.firstOrNull()?.lowercase() ?: "youtube"
         if (service == "bandcamp" || service == "bc") return bandcamp(words.drop(1).joinToString(" "), fromDesktop = "--from-desktop" in options)
         if (service == "spotify" || service == "sp") return spotifyLogin(premium = "--premium" in options)
-        if (service == "vk") return vkLogin(options.indexOf("--cookies").takeIf { it >= 0 }?.let { options.getOrNull(it + 1) })
+
         fun option(name: String) = options.indexOf(name).takeIf { it >= 0 }?.let { options.getOrNull(it + 1) }
         if (service == "deezer" || service == "dz") return deezerLogin(words.drop(1).joinToString(" "))
         if (service == "tidal" || service == "td") return tidalLogin(option("--client-id"), option("--secret"))
@@ -336,7 +335,7 @@ object Commands {
             "soundcloud", "sc" -> false
             else -> {
                 System.err.println(
-                    "Sign in to youtube, soundcloud, spotify, vk, tidal or applemusic, or name your Bandcamp collection or " +
+                    "Sign in to youtube, soundcloud, spotify, tidal or applemusic, or name your Bandcamp collection or " +
                         "Deezer profile: noctorium login bandcamp <name>, noctorium login deezer <profile>. " +
                         "Last.fm, Libre.fm and ListenBrainz are under Settings in the player.",
                 )
@@ -465,46 +464,6 @@ object Commands {
         }
     }
 
-    /**
-     * `noctorium login vk`: VK, through the session of a browser signed in on vk.ru.
-     *
-     * VK has no sign-in for other apps, and a terminal cannot show its page, so the session's two cookies are
-     * given instead -- typed in when asked, or with `--cookies`, as text or a cookies.txt holding them. What
-     * that means is said first, every time, before anything is asked for; core checks the session with VK
-     * before it keeps it, in the credential store and nowhere else.
-     */
-    private fun vkLogin(cookies: String?): Int {
-        val out = Out()
-        betaWarning(ProviderType.VK, out)
-        (Settings.VK_NOTICE + Settings.VK_COOKIES_HOW).forEach { paragraph ->
-            wrapWords(paragraph, 96).forEach { println("  $it") }
-            println()
-        }
-        val text = cookies?.let(::cookieText) ?: ask("  Paste them, as p=…; remixsid=…: ")
-        if (text.isNullOrBlank()) {
-            System.err.println("No cookies were given, so nothing changed.")
-            return 2
-        }
-        // Read here first, as core reads them, so a paste that is not the two cookies is said at once.
-        if (VkCookies.parse(text) == null) {
-            System.err.println("Those are not VK's sign-in cookies: both p and remixsid are needed, as p=…; remixsid=…")
-            return 2
-        }
-        val parts = parts()
-        val state = state(parts, parts.computerEngine())
-        try {
-            state.completeVkSignIn(text)
-            // VK's answer, or the cookies' refusal, is a state no longer checking that says something -- not merely
-            // one no longer checking, which AppState's own first look at VK, as it opens, can also be.
-            runBlocking { withTimeoutOrNull(60_000) { state.settings.first { !it.vk.checking && it.vk.message != null } } }
-            val vk = state.settings.value.vk
-            if (vk.connected && !vk.checking) saved { it.vkAccountName == vk.accountName }
-            println("  ${if (vk.connected) out.good("✓") else out.warn("!")} ${vk.message ?: if (vk.connected) "Signed in to VK." else "VK did not answer in time."}")
-            return if (vk.connected) 0 else 1
-        } finally {
-            state.close()
-        }
-    }
 
     /**
      * `noctorium login deezer <profile>`: the public Deezer profile whose playlists, loved tracks and albums the
@@ -648,8 +607,7 @@ object Commands {
 
     /**
      * What `--cookies` or `--token` gave: the cookies as text, or a file holding them -- a cookies.txt exported from
-     * a browser, whose lines become `name=value` for core to read. Those marked #HttpOnly_ are cookies too, and VK's
-     * remixsid is one.
+     * a browser, whose lines become `name=value` for core to read. Those marked #HttpOnly_ are cookies too.
      */
     internal fun cookieText(given: String): String {
         val file = runCatching { Path.of(given) }.getOrNull()?.takeIf { runCatching { Files.isRegularFile(it) }.getOrDefault(false) }
@@ -980,7 +938,7 @@ object Commands {
                     val service = value?.let(::serviceNamed)
                     val on = onOrOff(options.getOrNull(2)?.lowercase())
                     if (service == null || on == null) {
-                        System.err.println("hybrid <youtube-music|youtube-videos|soundcloud|bandcamp|spotify|vk|applemusic|deezer|tidal> <on|off>")
+                        System.err.println("hybrid <youtube-music|youtube-videos|soundcloud|bandcamp|spotify|applemusic|deezer|tidal> <on|off>")
                         return 2
                     }
                     state.setHybridSearchService(service, on)
@@ -1029,7 +987,7 @@ object Commands {
         "soundcloud", "sc" -> ProviderType.SOUNDCLOUD
         "bandcamp", "bc" -> ProviderType.BANDCAMP
         "spotify", "sp" -> ProviderType.SPOTIFY
-        "vk" -> ProviderType.VK
+
         in APPLE_MUSIC_NAMES -> ProviderType.APPLE_MUSIC
         "deezer", "dz" -> ProviderType.DEEZER
         "tidal", "td" -> ProviderType.TIDAL
@@ -1086,7 +1044,7 @@ object Commands {
 
     private fun logout(options: List<String>): Int {
         val service = options.firstOrNull()?.lowercase() ?: run {
-            System.err.println("Sign out of which: youtube, soundcloud, bandcamp, spotify, vk, applemusic, deezer, tidal, lastfm, librefm or listenbrainz?")
+            System.err.println("Sign out of which: youtube, soundcloud, bandcamp, spotify, applemusic, deezer, tidal, lastfm, librefm or listenbrainz?")
             return 2
         }
         val parts = parts()
@@ -1103,13 +1061,7 @@ object Commands {
                     return 0
                 }
                 "spotify" -> state.disconnectSpotify()
-                // The session's cookies are forgotten here; nothing changes at VK.
-                "vk" -> {
-                    state.disconnectVk()
-                    saved { it.vkAccountName.isBlank() }
-                    println("Signed out of VK on this computer. Nothing changed at VK itself.")
-                    return 0
-                }
+
                 // The token is forgotten here; nothing changes at Apple.
                 in APPLE_MUSIC_NAMES -> {
                     state.disconnectAppleMusic()
@@ -1186,9 +1138,7 @@ object Commands {
             )
             val bandcamp = settings.preferences.bandcampUsername
             line("Bandcamp", bandcamp.isNotBlank(), if (bandcamp.isNotBlank()) "bandcamp.com/$bandcamp" else "no collection — noctorium login bandcamp <name>")
-            // The name is kept exactly as long as the session is, so it says without waiting for VK's own check.
-            val vkName = settings.preferences.vkAccountName
-            line("VK Music", vkName.isNotBlank(), vkName.ifBlank { "not signed in — noctorium login vk" })
+
             // Each of the three is searched, and its links opened, with nothing set up; what is set up adds the library.
             val apple = settings.appleMusic
             line(
@@ -1312,7 +1262,7 @@ class Out(private val colour: Boolean = System.console() != null && System.geten
         ProviderType.YOUTUBE_VIDEO -> wrap("1;38;2;255;78;69", "YV")
         ProviderType.SPOTIFY -> wrap("1;38;2;30;215;96", "SP")
         ProviderType.BANDCAMP -> wrap("1;38;2;98;154;169", "BC")
-        ProviderType.VK -> wrap("1;38;2;0;119;255", "VK")
+
         ProviderType.APPLE_MUSIC -> wrap("1;38;2;250;36;60", "AM")
         ProviderType.DEEZER -> wrap("1;38;2;162;56;255", "DZ")
         // Tidal's own colour is black, which a dark terminal would swallow: its letters in the terminal's own colour.

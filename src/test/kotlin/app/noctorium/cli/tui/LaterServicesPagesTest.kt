@@ -87,7 +87,7 @@ class LaterServicesPagesTest {
         for (width in listOf(150, 84)) {
             counts += Settings.rows(tui).size
             frame(tui, "warnings-$width", w = width)
-            for (id in listOf("spotify", "bandcamp", "vk", "appleMusic", "deezer", "tidal")) {
+            for (id in listOf("spotify", "bandcamp", "appleMusic", "deezer", "tidal")) {
                 assertEquals(BETA_WARNING, warningAbove(tui, id), "$id at $width")
             }
             for (id in listOf("youtube", "soundcloud")) assertEquals("", warningAbove(tui, id), "$id at $width")
@@ -244,9 +244,9 @@ class LaterServicesPagesTest {
         val artists = rows.indexOfFirst { it is Row.Header && it.title == "Artists" }
         assertTrue(albums in 0 until artists, rows.joinToString("\n"))
         assertTrue(rows.subList(artists, rows.size).none { it is Row.Action && it.label == "Tycho" }, "an artist was listed again by name")
-        // Ten services' chips fit 150 columns by name; a narrower terminal names the one in force and letters the rest.
-        assertTrue(shown.any { "Apple Music" in it && "Deezer" in it && "Tidal" in it && "VK Music" in it }, shown.joinToString("\n"))
+        // Nine services' chips fit 150 columns by name; a narrower terminal names the one in force and letters the rest.
+        assertTrue(shown.any { "Apple Music" in it && "Deezer" in it && "Tidal" in it }, shown.joinToString("\n"))
         val narrow = frame(tui, "search-narrow", w = 100, h = 40)
-        assertTrue(narrow.any { it.trim().split(Regex("\\s+")).containsAll(listOf("Hybrid", "AM", "DZ", "TD", "VK")) }, narrow.joinToString("\n"))
+        assertTrue(narrow.any { it.trim().split(Regex("\\s+")).containsAll(listOf("Hybrid", "AM", "DZ", "TD")) }, narrow.joinToString("\n"))
     }
 }

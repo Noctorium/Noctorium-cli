@@ -4,7 +4,6 @@ import app.noctorium.cli.BandcampStandIn
 import app.noctorium.cli.BandcampStandIn.waitFor
 import app.noctorium.cli.CliParts
 import app.noctorium.cli.SpotifyStandIn
-import app.noctorium.cli.VkStandIn
 import app.noctorium.core.SearchMode
 import app.noctorium.domain.PlaybackOrigin
 import app.noctorium.domain.ProviderType
@@ -19,21 +18,19 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * Spotify, VK, the ways of listening and the keys, in the terminal player, drawn into a frame and read back as
- * text. The services are stand-ins (see [SpotifyStandIn] and [VkStandIn]), so nothing reaches them, and the
- * account starts signed in with Premium, playing Spotify's songs on Spotify, and signed in to VK as a made-up
- * listener. With `-Dnoctorium.renderTui=<folder>` each frame is also written there as text.
+ * Spotify, the ways of listening and the keys, in the terminal player, drawn into a frame and read back as
+ * text. The services are stand-ins (see [SpotifyStandIn]), so nothing reaches them, and the account starts
+ * signed in with Premium, playing Spotify's songs on Spotify. With `-Dnoctorium.renderTui=<folder>` each frame is also written there as text.
  */
 class ServicesPagesTest {
     private val parts = CliParts()
     private val state = BandcampStandIn.state(
         parts,
-        more = listOf(SpotifyStandIn.Provider(), VkStandIn.Provider()),
+        more = listOf(SpotifyStandIn.Provider()),
         preferences = NoctoriumPreferences(
             bandcampUsername = BandcampStandIn.FAN,
             spotifyClientId = "0123456789abcdef0123456789abcdef", spotifyCanPlay = true,
             spotifyPlayback = SpotifyPlayback.ON_SPOTIFY,
-            vkAccountName = VkStandIn.ACCOUNT,
         ),
     )
     private val tui = Tui(state, parts, web = null)
@@ -93,30 +90,8 @@ class ServicesPagesTest {
     }
 
     @Test
-    fun `the library has VK's My music and its playlists`() {
-        state.refreshLibrary(force = true)
-        waitFor { state.library.value.playlists.any { it.provider == ProviderType.VK } && !state.library.value.loading }
-        tui.page = Page.LIBRARY
-        val page = drawn("vk-library")
-        val group = page.indexOfFirst { it.trim().startsWith("VK MUSIC") }
-        assertTrue(group >= 0, page.joinToString("\n"))
-        assertTrue("My music" in page[group + 1], page[group + 1])
-        assertTrue("Evening" in page[group + 2] && "${VkStandIn.ACCOUNT} · 12 tracks" in page[group + 2], page[group + 2])
-    }
-
-    @Test
-    fun `a VK song is not downloaded, and says so`() {
-        searchFor("tycho", SearchMode.VK)
-        tui.list("SEARCH").selected = Pages.rows(tui).indexOfFirst { it is Row.Song && it.track.provider == ProviderType.VK }
-        press(Input.Text("d"))
-        val shown = frame("vk-keep").joinToString("\n")
-        assertTrue("VK's songs play here but cannot be downloaded" in shown, shown)
-        assertTrue(state.downloadState.value.active.isEmpty())
-    }
-
-    @Test
-    fun `Settings has both Spotify sign-ins, where its songs play, VK, and the ways of listening`() {
-        waitFor { state.settings.value.spotify.canPlay && state.settings.value.vk.connected }
+    fun `Settings has both Spotify sign-ins, where its songs play, and the ways of listening`() {
+        waitFor { state.settings.value.spotify.canPlay }
         tui.page = Page.SETTINGS
         val page = drawn("settings", h = 140)
         fun row(label: String) = page.firstOrNull { it.trim().startsWith(label) || it.trim().startsWith("› $label") } ?: ""
@@ -124,35 +99,13 @@ class ServicesPagesTest {
         assertTrue("Signed in: Spotify songs can play in your Spotify app" in row("Spotify Premium"), row("Spotify Premium"))
         assertTrue("On Spotify" in row("Spotify songs play"), row("Spotify songs play"))
         assertTrue("Wherever Spotify is active" in row("Spotify plays on"), row("Spotify plays on"))
-        assertTrue("Signed in as ${VkStandIn.ACCOUNT}" in row("VK Music"), row("VK Music"))
+        assertEquals("", row("VK Music"), "VK Music was dropped")
         assertTrue("1× (as recorded)" in row("Speed"), row("Speed"))
         assertTrue("Carry on with songs like the last" in row("When the queue runs out"), row("When the queue runs out"))
         assertTrue("No: it stops at once" in row("Sleep timer fades out"), row("Sleep timer fades out"))
         // A fresh install asks every service but the three only ever matched on YouTube Music, which can be ticked.
         assertTrue("Every service but Apple Music, Deezer and Tidal" in row("Hybrid search asks"), row("Hybrid search asks"))
         assertTrue("As they came" in row("Keys"), row("Keys"))
-    }
-
-    @Test
-    fun `VK's sign-in says what it means, whole, before it asks for the cookies`() {
-        waitFor { state.settings.value.vk.connected }
-        Settings.rows(tui).filterIsInstance<Row.Action>().first { it.label == "VK Music" }.run()
-        val menu = assertIs<Overlay.Picker>(tui.overlays.last())
-        menu.options.first { it.first.startsWith("Sign in again") }.second()
-        assertIs<Overlay.Notice>(tui.overlays.last())
-        // The panel is 84 wide, in the middle of 150: what is inside its borders, line by line, is the notice.
-        val shown = frame("vk-notice").joinToString(" ") { it.padEnd(150).substring(34, 116) }.replace(Regex("\\s+"), " ")
-        listOf(
-            "VK offers no music to other apps",
-            "That is against VK's terms",
-            "freeze an account it thinks is automated",
-            "Many songs do not play outside Russia",
-            "VK's songs cannot be downloaded",
-            "copy p from login.vk.ru, and remixsid from vk.ru",
-        ).forEach { assertTrue(it in shown, "the notice did not say: $it\n$shown") }
-        press(Input.Key(Keys.ENTER))
-        val prompt = assertIs<Overlay.Prompt>(tui.overlays.last())
-        assertTrue(prompt.secret, "the cookies were to be shown as they are typed")
     }
 
     @Test
@@ -165,7 +118,7 @@ class ServicesPagesTest {
         assertTrue("SP  on Spotify" in bar, bar)
         // Now playing says it from the same answer; drawing that page here would ask the lyrics sources online.
         assertTrue(NowPlaying.playsOnSpotify(tui, SpotifyStandIn.song))
-        assertFalse(NowPlaying.playsOnSpotify(tui, VkStandIn.song))
+        assertFalse(NowPlaying.playsOnSpotify(tui, SpotifyStandIn.song.copy(provider = ProviderType.YOUTUBE_MUSIC)))
     }
 
     @Test
@@ -187,10 +140,10 @@ class ServicesPagesTest {
 
         action("Hybrid search asks").run()
         assertIs<Overlay.Checklist>(tui.overlays.last())
-        // VK is the last of the six: down to it, untick it, and put the list away.
-        press(*Array(5) { Input.Key(Keys.DOWN) }, Input.Text(" "), Input.Key(Keys.ESCAPE))
-        assertFalse(ProviderType.VK in state.settings.value.preferences.hybridSearch)
-        assertTrue(ProviderType.SPOTIFY in state.settings.value.preferences.hybridSearch)
+        // Spotify is the last of the five: down to it, untick it, and put the list away.
+        press(*Array(4) { Input.Key(Keys.DOWN) }, Input.Text(" "), Input.Key(Keys.ESCAPE))
+        assertFalse(ProviderType.SPOTIFY in state.settings.value.preferences.hybridSearch)
+        assertTrue(ProviderType.BANDCAMP in state.settings.value.preferences.hybridSearch)
         state.setPlaybackSpeed(1f)
     }
 

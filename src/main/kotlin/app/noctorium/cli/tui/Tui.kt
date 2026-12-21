@@ -395,7 +395,6 @@ class Tui(
             add("SC" to (settings.soundCloudAccount.status == app.noctorium.settings.AccountConnectionStatus.CONNECTED))
             if (settings.spotify.connected) add("SP" to true)
             if (settings.preferences.bandcampUsername.isNotBlank()) add("BC" to true)
-            if (settings.vk.connected) add("VK" to true)
         }
     }
 

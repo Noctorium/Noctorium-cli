@@ -86,7 +86,7 @@ object BandcampStandIn {
      * Built as [cliAppState] builds the real one, but with stand-ins for its services and a settings file of its
      * own, made afresh from [preferences] for each one. Its own, not shared: AppState saves in the background,
      * and a save the last test started can still be under way when the next one begins.
-     * [more] are stand-ins for other services beside Bandcamp's; see [SpotifyStandIn] and [VkStandIn].
+     * [more] are stand-ins for other services beside Bandcamp's; see [SpotifyStandIn].
      * [system] is what opening a page and the clipboard do -- the terminal's own, unless a test says --
      * [scrobblers] the scrobblers, with sign-ins of the test's own making: see [ScrobblerStandIn] -- and
      * [credentials] where every other sign-in is kept, a store of the test's own where it makes them up: see

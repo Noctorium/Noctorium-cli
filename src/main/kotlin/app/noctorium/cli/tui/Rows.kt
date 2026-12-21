@@ -121,20 +121,19 @@ fun ProviderType.badge(): String = when (this) {
     ProviderType.SOUNDCLOUD -> "SC"
     ProviderType.SPOTIFY -> "SP"
     ProviderType.BANDCAMP -> "BC"
-    ProviderType.VK -> "VK"
     ProviderType.APPLE_MUSIC, ProviderType.DEEZER, ProviderType.TIDAL, ProviderType.RADIO -> ServiceMarks.letters(this)
     ProviderType.LOCAL -> "··"
 }
 
 /**
  * Whether a like given to a track from here goes to the listener's account: YouTube's, SoundCloud's,
- * Spotify's Liked Songs and VK's My music do. Bandcamp has none, and a file on this computer is nobody's.
+ * and Spotify's Liked Songs do. Bandcamp has none, and a file on this computer is nobody's.
  * Noctorium does not like songs on Apple Music, Deezer or Tidal yet: one of theirs, once it plays, is the
  * recording it was matched to, and that one's heart works as any other does.
  */
 val ProviderType.keepsLikes: Boolean
     get() = when (this) {
-        ProviderType.YOUTUBE_MUSIC, ProviderType.YOUTUBE_VIDEO, ProviderType.SOUNDCLOUD, ProviderType.SPOTIFY, ProviderType.VK -> true
+        ProviderType.YOUTUBE_MUSIC, ProviderType.YOUTUBE_VIDEO, ProviderType.SOUNDCLOUD, ProviderType.SPOTIFY -> true
         ProviderType.BANDCAMP, ProviderType.APPLE_MUSIC, ProviderType.DEEZER, ProviderType.TIDAL, ProviderType.LOCAL, ProviderType.RADIO -> false
     }
 
@@ -162,7 +161,7 @@ val Playlist.kind: ListKind
 val ProviderType.opensReleases: Boolean
     get() = when (this) {
         ProviderType.BANDCAMP, ProviderType.SPOTIFY, ProviderType.APPLE_MUSIC, ProviderType.DEEZER, ProviderType.TIDAL -> true
-        ProviderType.YOUTUBE_MUSIC, ProviderType.YOUTUBE_VIDEO, ProviderType.SOUNDCLOUD, ProviderType.VK, ProviderType.LOCAL, ProviderType.RADIO -> false
+        ProviderType.YOUTUBE_MUSIC, ProviderType.YOUTUBE_VIDEO, ProviderType.SOUNDCLOUD, ProviderType.LOCAL, ProviderType.RADIO -> false
     }
 
 fun Palette.badgeColour(provider: ProviderType): Rgb = when (provider) {
@@ -170,7 +169,6 @@ fun Palette.badgeColour(provider: ProviderType): Rgb = when (provider) {
     ProviderType.SOUNDCLOUD -> soundCloud
     ProviderType.SPOTIFY -> spotify
     ProviderType.BANDCAMP -> bandcamp
-    ProviderType.VK -> vk
     ProviderType.APPLE_MUSIC -> appleMusic
     ProviderType.DEEZER -> deezer
     ProviderType.TIDAL -> tidal

@@ -45,18 +45,18 @@ class AudioProxyTest {
     }
 
     /**
-     * VK's songs as VK serves them: about one segment in three encrypted, the key switching on and off down the
-     * playlist, and the key on an address of its own. hls.js in the page decrypts them itself, so all that is
+     * An HLS stream with some segments encrypted, the key switching on and off down the playlist, and the key on
+     * an address of its own. hls.js in the page decrypts them itself, so all that is
      * asked of the proxy is that the key comes through it like the segments, and the stretches marked
      * METHOD=NONE are left saying so.
      */
     @Test
-    fun `VK's keys come through the proxy like its segments, and its clear stretches stay clear`() {
+    fun `an HLS key comes through the proxy like the segments, and clear stretches stay clear`() {
         val playlist = """
             #EXTM3U
             #EXT-X-TARGETDURATION:10
             #EXT-X-MEDIA-SEQUENCE:0
-            #EXT-X-KEY:METHOD=AES-128,URI="https://cs9-12v4.vkuseraudio.net/s/v1/ac/x1/key.pub"
+            #EXT-X-KEY:METHOD=AES-128,URI="https://media.example.invalid/s/v1/ac/x1/key.pub"
             #EXTINF:5.000,
             seg-1-a1.ts?extra=k1
             #EXT-X-KEY:METHOD=NONE
@@ -65,12 +65,12 @@ class AudioProxyTest {
             #EXT-X-ENDLIST
         """.trimIndent()
 
-        val lines = proxy.rewritePlaylist("vk1", playlist, "https://cs9-12v4.vkuseraudio.net/s/v1/ac/x1/index.m3u8?siren=1").lines()
+        val lines = proxy.rewritePlaylist("hls1", playlist, "https://media.example.invalid/s/v1/ac/x1/index.m3u8?siren=1").lines()
 
-        fun through(address: String) = "/api/audio/vk1?part=" + URLEncoder.encode(address, StandardCharsets.UTF_8)
-        assertTrue(lines.contains("#EXT-X-KEY:METHOD=AES-128,URI=\"${through("https://cs9-12v4.vkuseraudio.net/s/v1/ac/x1/key.pub")}\""), lines.joinToString("\n"))
+        fun through(address: String) = "/api/audio/hls1?part=" + URLEncoder.encode(address, StandardCharsets.UTF_8)
+        assertTrue(lines.contains("#EXT-X-KEY:METHOD=AES-128,URI=\"${through("https://media.example.invalid/s/v1/ac/x1/key.pub")}\""), lines.joinToString("\n"))
         assertTrue(lines.contains("#EXT-X-KEY:METHOD=NONE"))
-        assertTrue(lines.contains(through("https://cs9-12v4.vkuseraudio.net/s/v1/ac/x1/seg-1-a1.ts?extra=k1")))
-        assertTrue(lines.contains(through("https://cs9-12v4.vkuseraudio.net/s/v1/ac/x1/seg-2-a1.ts?extra=k1")))
+        assertTrue(lines.contains(through("https://media.example.invalid/s/v1/ac/x1/seg-1-a1.ts?extra=k1")))
+        assertTrue(lines.contains(through("https://media.example.invalid/s/v1/ac/x1/seg-2-a1.ts?extra=k1")))
     }
 }

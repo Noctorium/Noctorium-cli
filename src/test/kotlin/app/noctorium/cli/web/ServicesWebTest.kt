@@ -7,7 +7,7 @@ import app.noctorium.cli.BandcampStandIn
 import app.noctorium.cli.BandcampStandIn.waitFor
 import app.noctorium.cli.CliParts
 import app.noctorium.cli.SpotifyStandIn
-import app.noctorium.cli.VkStandIn
+
 import app.noctorium.core.ProviderFilter
 import app.noctorium.domain.PlaybackOrigin
 import app.noctorium.domain.ProviderType
@@ -31,7 +31,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Spotify, VK and the ways of listening as the web player asks for them. The account starts signed in with
+ * Spotify and the ways of listening as the web player asks for them. The account starts signed in with
  * Spotify Premium, playing Spotify's songs on Spotify; the services are stand-ins, so nothing reaches them.
  */
 class ServicesWebTest {
@@ -40,7 +40,7 @@ class ServicesWebTest {
     private val state = BandcampStandIn.state(
         parts,
         engine,
-        more = listOf(SpotifyStandIn.Provider(), VkStandIn.Provider()),
+        more = listOf(SpotifyStandIn.Provider()),
         preferences = NoctoriumPreferences(spotifyClientId = "0123456789abcdef0123456789abcdef", spotifyCanPlay = true, spotifyPlayback = SpotifyPlayback.ON_SPOTIFY),
     )
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -80,8 +80,9 @@ class ServicesWebTest {
         assertFalse(preferences.autoplay)
         assertNull(run("sleepFade", "seconds" to 30))
         assertEquals(30, preferences.sleepFadeSeconds)
-        assertNull(run("hybridSearch", "provider" to "VK", "on" to false))
-        assertFalse(ProviderType.VK in preferences.hybridSearch)
+        assertNull(run("hybridSearch", "provider" to "BANDCAMP", "on" to false))
+        assertFalse(ProviderType.BANDCAMP in preferences.hybridSearch)
+        assertEquals("No such service", run("hybridSearch", "provider" to "VK", "on" to true), "VK Music was dropped")
         assertEquals("No such service", run("hybridSearch", "provider" to "NOT_A_SERVICE", "on" to true))
         assertEquals("No speed", run("speed"))
     }
@@ -103,24 +104,18 @@ class ServicesWebTest {
     }
 
     @Test
-    fun `VK's sign-in turns away what is not its two cookies, and its hearts reach the page`() {
-        assertEquals("No cookies", run("vkSignIn", "text" to "  "))
-        assertNull(run("vkSignIn", "text" to "remixsid=only-one"))
-        assertTrue("p and remixsid" in state.settings.value.vk.message.orEmpty(), state.settings.value.vk.message)
-        assertNull(run("signOut", "service" to "vk"))
+    fun `the page's hearts say which services take them, and VK is not among them`() {
         val likes = wire.likes().jsonObject
-        assertFalse(likes["vkReady"]!!.jsonPrimitive.boolean)
+        assertNull(likes["vkReady"])
         assertFalse(likes["spotifyReady"]!!.jsonPrimitive.boolean)
     }
 
     @Test
-    fun `Home's chips and search reach Spotify and VK`() {
-        assertNull(run("filter", "filter" to "vk"))
-        assertEquals(ProviderFilter.VK, state.ui.value.providerFilter)
+    fun `Home's chips and search reach Spotify`() {
         assertNull(run("filter", "filter" to "spotify"))
         assertEquals(ProviderFilter.SPOTIFY, state.ui.value.providerFilter)
-        assertNull(run("searchMode", "mode" to "VK"))
-        assertEquals("VK", wire.search().jsonObject["mode"]!!.jsonPrimitive.content)
+        assertNull(run("searchMode", "mode" to "SPOTIFY"))
+        assertEquals("SPOTIFY", wire.search().jsonObject["mode"]!!.jsonPrimitive.content)
         assertNull(run("searchMode", "mode" to "HYBRID"))
     }
 }

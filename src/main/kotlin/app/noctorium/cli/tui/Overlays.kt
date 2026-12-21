@@ -346,7 +346,7 @@ sealed interface Overlay {
     }
 
     /**
-     * Something to read before going on, a few short paragraphs long: what signing in to VK means, say. Enter
+     * Something to read before going on, a few short paragraphs long: what signing in to Apple Music needs, say. Enter
      * goes on to [accept]; Escape, or anything else, leaves it.
      */
     class Notice(val title: String, val paragraphs: List<String>, val going: String = "Enter to go on", val accept: () -> Unit) : Overlay {

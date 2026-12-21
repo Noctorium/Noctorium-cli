@@ -76,7 +76,6 @@ data class Palette(
     val soundCloud: Rgb get() = 0xFF7A1A
     val spotify: Rgb get() = 0x1ED760
     val bandcamp: Rgb get() = if (light) 0x408294 else 0x629AA9
-    val vk: Rgb get() = if (light) 0x0062D1 else 0x4C9BFF
     // Apple Music's red, Deezer's violet and Tidal's black, each its own; Tidal's is turned to white on a dark page,
     // where black letters would not be seen, and Deezer's lightened a little there to be read as easily as the rest.
     val appleMusic: Rgb get() = if (light) 0xE0182F else 0xFA243C

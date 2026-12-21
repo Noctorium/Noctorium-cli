@@ -123,7 +123,6 @@ object SettingsIndex {
         ),
         entry("bandcamp", "Bandcamp collection", Settings.SERVICES, "A fan's collection and wishlist in the library.", "bandcamp", "fan", "collection", "bc"),
         entry("bandcampGenres", "Bandcamp on Home", Settings.SERVICES, "Which genres Home has a row of Bandcamp's best-sellers for.", "genres", "home"),
-        entry("vk", "VK Music", Settings.SERVICES, "Sign in with a browser's vk.ru session.", "vk", "vkontakte", "sign in", "cookies"),
         entry("appleMusic", "Apple Music", Settings.SERVICES, "Sign in with a browser's media-user-token cookie, for your library and Home.", "apple", "applemusic", "itunes", "am", "sign in", "cookie", "media-user-token", "token"),
         entry("appleMusicToken", "Apple Music developer token", Settings.SERVICES, "A MusicKit developer token of your own, in place of the web player's.", "developer token", "musickit", "jwt"),
         entry("deezer", "Deezer profile", Settings.SERVICES, "A public Deezer profile's playlists, loved tracks and albums in the library.", "deezer", "dz", "profile", "flow"),

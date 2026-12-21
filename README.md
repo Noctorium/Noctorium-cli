@@ -4,7 +4,7 @@
 
 # Noctorium CLI
 
-**YouTube Music, SoundCloud, Bandcamp, Spotify, VK, Apple Music, Deezer and Tidal, in a terminal — and in every browser in the house.**
+**YouTube Music, SoundCloud, Bandcamp, Spotify, Apple Music, Deezer and Tidal, in a terminal — and in every browser in the house.**
 
 </div>
 
@@ -23,12 +23,12 @@ noctorium web                   the web player, for any browser on your network
 ## What it does
 
 - **Every service in one place.** Home, search and your library from YouTube Music, SoundCloud, Bandcamp,
-  Spotify, VK, Apple Music, Deezer and Tidal, one queue for all of it. Spotify's, Apple Music's, Deezer's and
+  Spotify, Apple Music, Deezer and Tidal, one queue for all of it. Spotify's, Apple Music's, Deezer's and
   Tidal's songs play matched on YouTube Music, and Spotify's, with Premium, in your own Spotify app too.
 - **Made yours.** The speed, from half to double; a volume booster up to 1000%, always behind a limiter, so it
   gets loud rather than broken; carrying on with similar songs when the queue runs out, or from a song picked on
   Home; which services a search of all of them asks, or one service with a bang (`!ytm`, `!sc`, `!sp`, `!bc`,
-  `!vk`, `!am`, `!dz`, `!td`, `!all`); a sleep timer that fades out, or stop after this song; and every key.
+  `!am`, `!dz`, `!td`, `!all`); a sleep timer that fades out, or stop after this song; and every key.
   Settings is in sections, with a search (`/` there) that finds a setting by its name or another word for it —
   "dark mode", "louder".
 - **A queue that keeps.** What autoplay will carry on with is shown under the queue, from the last song's own
@@ -128,12 +128,6 @@ for your Account data under Privacy settings on spotify.com: every playlist you 
 playlists here, as they were when Spotify made the file. Both are in Settings too, and in the web player's,
 with what each leaves out; a public playlist opened from its link can be kept from there with Keep in library.
 
-VK offers no music to other apps, so `noctorium login vk` uses your vk.ru session the way VK's own web
-player does: the `p` cookie from login.vk.ru and `remixsid` from vk.ru, copied from a browser signed in to
-VK, typed in when it asks or given with `--cookies "p=…; remixsid=…"`. That is against VK's terms, and VK
-may ask you to confirm it is you, or freeze an account it thinks is automated; it says so before it asks.
-Many songs do not play outside Russia, and VK's songs cannot be downloaded.
-
 Apple Music, Deezer and Tidal are searched, and their links opened, with nothing set up; what is set up adds
 your library and their rows on Home. Deezer is a public profile, as Bandcamp is a name:
 `noctorium login deezer <profile>`, with your profile's link or its number. Tidal signs in on its own page in a
@@ -149,7 +143,7 @@ own risk.
 
 `noctorium settings` shows how it plays, and changes it: `noctorium settings speed 1.25`, `autoplay off`,
 `autoplay-from youtube` (or `same`, the song's own service), `avoid-recent off`, `keep-queue off`, `fade 30`,
-`hybrid vk off`, `hybrid deezer on`.
+`hybrid spotify off`, `hybrid deezer on`.
 
 ## The keys
 
@@ -197,7 +191,7 @@ In the desktop's data folder, under `cli/` — `%LOCALAPPDATA%\Noctorium\cli` on
 `~/Library/Application Support/Noctorium/cli` on a Mac, `~/.local/share/noctorium/cli` on Linux — with its
 own settings, so the two never write over each other. The queue is kept there between launches, in
 `queue.json`, by the player and `noctorium web`; the other commands leave it alone. mpv and yt-dlp the desktop
-already downloaded are used rather than fetched again. Secrets (Spotify, Last.fm, Libre.fm, VK's session, Apple
+already downloaded are used rather than fetched again. Secrets (Spotify, Last.fm, Libre.fm, Apple
 Music's token, a Tidal app and its sign-in) go to DPAPI on Windows, the Keychain on a Mac and the desktop
 keyring through `secret-tool` on Linux; on a machine with no keyring they are kept for the session only, never
 written to a file.
@@ -219,4 +213,4 @@ cd Noctorium-cli
 ---
 
 <sub>Free software under the GPL-3.0. Noctorium is an independent client and not affiliated with Google,
-YouTube, SoundCloud, Bandcamp, Spotify, VK, Apple, Deezer, Tidal, Last.fm, Libre.fm, ListenBrainz or Discord.</sub>
+YouTube, SoundCloud, Bandcamp, Spotify, Apple, Deezer, Tidal, Last.fm, Libre.fm, ListenBrainz or Discord.</sub>

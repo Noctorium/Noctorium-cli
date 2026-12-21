@@ -70,7 +70,7 @@ class LaterServicesWebTest {
     @Test
     fun `the page is told of the three, and warned of every service in beta and of no other`() {
         val warnings = part("betaWarnings")
-        assertEquals(setOf("SPOTIFY", "BANDCAMP", "VK", "APPLE_MUSIC", "DEEZER", "TIDAL"), warnings.keys)
+        assertEquals(setOf("SPOTIFY", "BANDCAMP", "APPLE_MUSIC", "DEEZER", "TIDAL"), warnings.keys)
         warnings.values.forEach { assertEquals(BETA_WARNING, it.jsonPrimitive.content) }
 
         val apple = part("appleMusic")
