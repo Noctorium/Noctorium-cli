@@ -327,6 +327,24 @@ class PlayerChoicesWebTest {
     }
 
     @Test
+    fun `a front-end gets Noctorium's typefaces by name, with the key and nothing else`() {
+        val player = WebPlayer(state, CliWebHost(parts), engine).also { web = it }
+        assertNull(player.start(preferredPort = 20_000 + (System.nanoTime() % 20_000).toInt(), network = false))
+        val port = URI(player.localAddress!!).port
+        fun ask(file: String, key: String? = player.key): java.net.http.HttpResponse<ByteArray> {
+            val request = java.net.http.HttpRequest.newBuilder(URI("http://127.0.0.1:$port/api/font/$file"))
+            key?.let { request.header("X-Noctorium-Key", it) }
+            return HttpClient.newHttpClient().send(request.build(), java.net.http.HttpResponse.BodyHandlers.ofByteArray())
+        }
+        val font = ask("poppins_bold.ttf")
+        assertEquals(200, font.statusCode())
+        assertTrue(font.body().size > 10_000)
+        assertEquals(401, ask("poppins_bold.ttf", key = null).statusCode())
+        assertEquals(404, ask("poppins_ofl.txt").statusCode())
+        assertEquals(404, ask("..%2Fweb%2Findex.html").statusCode())
+    }
+
+    @Test
     fun `a page that shows a visualiser is sent the computer's frames, and the player measures only while one does`() {
         val player = WebPlayer(state, CliWebHost(parts), engine).also { web = it }
         assertNull(player.start(preferredPort = 20_000 + (System.nanoTime() % 20_000).toInt(), network = false))

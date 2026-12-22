@@ -64,6 +64,31 @@ class LooksWebTest {
     }
 
     @Test
+    fun `a front-end is told how the desktop app is set out, and changes it`() {
+        val asDesktop = Wire(state, engine, desktopApp = true)
+        fun desktop() = asDesktop.settings().jsonObject.getValue("desktop").jsonObject
+        fun send(text: String) = commands.run(kotlinx.serialization.json.Json.parseToJsonElement(text).jsonObject)
+        assertNull(run("font", "POPPINS"))
+        assertNull(run("textSize", "LARGE"))
+        assertNull(run("corners", "SHARP"))
+        assertNull(run("barPosition", "TOP"))
+        assertNull(run("nowPlayingLayout", "STAGE"))
+        assertNull(run("playerBar", "ISLAND"))
+        assertNull(send("""{"type":"playerButton","name":"LYRICS","on":false}"""))
+        assertNull(send("""{"type":"playerButton","name":"STOP","on":true}"""))
+        waitFor { state.settings.value.preferences.playerBarStyle.name == "ISLAND" }
+        assertEquals("poppins_regular.ttf", desktop().string("fontFile"))
+        assertEquals("1.15", desktop().string("textScale"))
+        assertEquals("0.0", desktop().string("cornerScale"))
+        assertEquals("TOP", desktop().string("barPosition"))
+        assertEquals("STAGE", desktop().string("nowPlayingLayout"))
+        assertEquals("ISLAND", asDesktop.settings().jsonObject.string("playerBarStyle"))
+        waitFor { desktop().getValue("shownButtons").jsonArray.any { it.jsonPrimitive.content == "STOP" } }
+        assertEquals(listOf("LYRICS"), desktop().getValue("hiddenButtons").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals("No such typeface", run("font", "WINGDINGS"))
+    }
+
+    @Test
     fun `the page is told what came with fifty, and changes it`() {
         fun more() = settings().getValue("more").jsonObject
         fun send(text: String) = commands.run(kotlinx.serialization.json.Json.parseToJsonElement(text).jsonObject)
