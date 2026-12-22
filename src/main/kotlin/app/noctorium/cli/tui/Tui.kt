@@ -181,10 +181,10 @@ class Tui(
         // Whether yt-dlp and mpv are there, for Settings to say; it reads the disk, so not on this thread.
         scope.launch { app.noctorium.playback.PlaybackToolInstaller.refresh() }
         startWith?.let { query -> scope.launch { Startup.playFirst(this@Tui, query) } }
-        // At most once a day, a little after opening, on a thread of its own. An update it finds is
+        // Every six hours at most, a little after opening and for as long as it is open, on a thread of its own. An update it finds is
         // installed beside this copy without asking and takes over at the next start; nothing about what is
         // playing changes, and a failure is one quiet line.
-        parts.updates.automatically(scope, state.settings.value.preferences.updates.checkOnLaunch) { result ->
+        parts.updates.keepLooking(scope, { state.settings.value.preferences.updates.checkOnLaunch }) { result ->
             announceUpdate(result, asked = false)
         }
         try {

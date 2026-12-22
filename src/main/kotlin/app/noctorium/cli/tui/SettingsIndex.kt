@@ -136,7 +136,7 @@ object SettingsIndex {
         entry("tool:${tool.name}", tool.displayName, Settings.DEVICE, "The tool Noctorium plays with, and installing it.", "install", "tools", "player", "missing")
     } + listOf(
         entry("updates", "Check for updates", Settings.ABOUT, "Looks for a newer Noctorium CLI and installs it.", "update", "upgrade", "version", "new version"),
-        entry("autoUpdate", "Update automatically", Settings.ABOUT, "Looks for updates once a day, by itself.", "updates", "automatic", "daily", "check"),
+        entry("autoUpdate", "Update automatically", Settings.ABOUT, "Looks for updates every six hours, by itself.", "updates", "automatic", "daily", "check"),
         entry("diagnostics", "Run the diagnostics", Settings.ABOUT, "Checks yt-dlp, mpv, the network and the folders.", "troubleshoot", "debug", "problems", "not working", "test"),
     )
 

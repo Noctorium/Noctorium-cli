@@ -85,7 +85,7 @@ yt-dlp is fetched by Noctorium itself and kept current.
 
 ### Updates
 
-The player and `noctorium web` look for a newer release once a day, and install it by themselves: the new
+The player and `noctorium web` look for a newer release every six hours, and install it by themselves: the new
 copy is checked against the release's checksums, unpacked beside the old one, and takes over when you quit
 — never underneath a player that is running. `noctorium update` does the same on the spot, and
 `noctorium update --check` only says whether there is one. Settings → *Update automatically* turns the daily

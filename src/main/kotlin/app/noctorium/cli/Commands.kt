@@ -116,7 +116,7 @@ object Commands {
         |
         |In the player, ? lists the keys, and Settings › Keys changes them.
         |
-        |The player and noctorium web look for a newer version once a day and install it by themselves; it
+        |The player and noctorium web look for a newer version every six hours and install it by themselves; it
         |takes over when you quit. Settings switches that off, and so does NOCTORIUM_NO_UPDATE=1.
     """.trimMargin()
 
@@ -306,10 +306,10 @@ object Commands {
             if (notice is TerminalBridge.Notice.OpenLink && !notice.opened) println("  Open: ${notice.url}")
         }
         if (open) runCatching { parts.bridge.openUrl(web.localAddress!!) }
-        // Once a day, in the background, as the player does. What it says goes to this terminal and to every
+        // Every six hours, in the background, as the player does. What it says goes to this terminal and to every
         // open page; nothing it does touches what is playing, and the new copy only takes over after Ctrl+C.
         val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        parts.updates.automatically(background, state.settings.value.preferences.updates.checkOnLaunch) { result ->
+        parts.updates.keepLooking(background, { state.settings.value.preferences.updates.checkOnLaunch }) { result ->
             parts.updates.headline(result, asked = false)?.let { line ->
                 println("  ${if (result is CliUpdates.Result.Failed) out.dim(line) else out.accent(line)}")
                 web.announce(line, if (result is CliUpdates.Result.Failed) "normal" else "good")
@@ -1191,7 +1191,7 @@ object Commands {
                 "  ${out.dim("Updates")}         " + when {
                     !updates.canInstall -> updates.installer.installation.advice
                     off != null -> "installed in ${updates.installer.installation.folder}; automatic updates are off ($off)"
-                    else -> "installed in ${updates.installer.installation.folder}; checked for once a day"
+                    else -> "installed in ${updates.installer.installation.folder}; checked for every six hours"
                 },
             )
             updates.installer.waiting()?.let { println(" ".repeat(18) + "$it is installed beside it, and takes over once this copy has quit") }

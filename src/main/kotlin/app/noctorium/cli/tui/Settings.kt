@@ -801,7 +801,7 @@ object Settings {
 
         // --- About: this copy, keeping it up to date, and what it finds when it looks at itself. ---
         add(Row.Header(ABOUT))
-        // Updating: the check by hand, and whether it happens by itself once a day. A copy that cannot replace
+        // Updating: the check by hand, and whether it happens by itself every six hours. A copy that cannot replace
         // itself -- a build, or one a package manager owns -- is still told about new versions, and says how
         // it should be updated instead.
         val updates = tui.parts.updates
@@ -823,7 +823,7 @@ object Settings {
         val automatic = preferences.updates.checkOnLaunch
         add(
             Row.Action(
-                if (updates.canInstall) "Update automatically" else "Look for updates once a day",
+                if (updates.canInstall) "Update automatically" else "Look for updates automatically",
                 value = if (CliUpdates.disabledByEnvironment(System::getenv)) "Off: ${CliUpdates.ENVIRONMENT} is set" else onOff(automatic),
                 step = { state.setUpdateCheckOnLaunch(!automatic) },
                 id = "autoUpdate",

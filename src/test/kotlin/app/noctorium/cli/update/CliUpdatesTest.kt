@@ -9,7 +9,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.concurrent.CopyOnWriteArrayList
@@ -28,9 +31,7 @@ class CliUpdatesTest {
     private val here = scratch("automatic")
     private lateinit var server: HttpServer
     private val asked = CopyOnWriteArrayList<String>()
-
-    @Volatile
-    private var latest: String? = null
+    @Volatile private var latest: String? = null
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -57,14 +58,14 @@ class CliUpdatesTest {
     }
 
     /** An unmanaged copy -- a run from a build -- which is told about releases and installs none. */
-    private fun updates(environment: Map<String, String> = emptyMap(), now: Long = 1_800_000_000_000): CliUpdates {
+    private fun updates(environment: Map<String, String> = emptyMap(), now: Long = 1_800_000_000_000, clock: () -> Long = { now }): CliUpdates {
         val installation = CliInstallation.detect(CliInstallation.Facts(CliInstallation.systemName(), null, null) { null })
         val installer = CliUpdateInstaller(Version.parse("0.9.0"), installation, downloads = here.resolve("downloads"), log = null, startHelper = { _, _ -> null })
         return CliUpdates(
             installer = installer,
             checker = UpdateChecker(Version.parse("0.9.0"), UpdateChannel.UNMANAGED, apiBase = "http://127.0.0.1:${server.address.port}"),
             record = UpdateRecord(here.resolve("update.json")),
-            clock = { now },
+            clock = clock,
             environment = { environment[it] },
         )
     }
@@ -98,17 +99,31 @@ class CliUpdatesTest {
     }
 
     @Test
-    fun `once a day at most, however often it starts`() {
+    fun `every six hours at most, however often it starts`() {
         latest = release("v0.9.0")
         assertTrue(runToTheEnd(updates()).isEmpty(), "being up to date is not news")
         assertEquals(1, asked.size)
         // Started again an hour later, and again: nothing more is asked of GitHub.
         assertNull(updates(now = 1_800_000_000_000 + 3_600_000).automatically(scope, switchedOn = true) {})
-        assertNull(updates(now = 1_800_000_000_000 + 23 * 3_600_000).automatically(scope, switchedOn = true) {})
+        assertNull(updates(now = 1_800_000_000_000 + 6 * 3_600_000 - 60_000).automatically(scope, switchedOn = true) {})
         assertEquals(1, asked.size)
-        // A day on, it is due again.
-        runToTheEnd(updates(now = 1_800_000_000_000 + 24 * 3_600_000))
+        // Six hours on, it is due again.
+        runToTheEnd(updates(now = 1_800_000_000_000 + 6 * 3_600_000))
         assertEquals(2, asked.size)
+    }
+
+    @Test
+    fun `one left open looks again when it is due, and tells of a version once`() = runBlocking {
+        latest = release("v0.9.2")
+        var now = 1_800_000_000_000
+        val updates = updates(clock = { now += 7 * 3_600_000; now })
+        val heard = CopyOnWriteArrayList<CliUpdates.Result>()
+        val job = updates.keepLooking(scope, { true }, after = 1.milliseconds, every = 1.milliseconds) { heard += it }
+        withTimeout(10_000) { while (asked.size < 3) delay(5) }
+        latest = release("v0.9.3")
+        withTimeout(10_000) { while (heard.size < 2) delay(5) }
+        job.cancelAndJoin()
+        assertEquals(listOf("0.9.2", "0.9.3"), heard.map { assertIs<CliUpdates.Result.Available>(it).update.version.toString() })
     }
 
     @Test

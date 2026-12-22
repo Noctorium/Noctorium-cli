@@ -26,17 +26,18 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
  * Keeping the terminal player up to date: the check, the download and the install, for the settings row,
- * for `noctorium update`, and on their own once a day.
+ * for `noctorium update`, and on their own every six hours.
  *
  * Built from the same parts as the desktop's updater -- [UpdateChecker] to ask GitHub, and
  * [fetchAndInstall] to download, verify and hand over -- and not from AppState's, because two of the three
  * places that use it have no AppState to drive, and the third wants to update without a prompt.
  *
- * Once a day, not every start. The player is started for a single search as often as for an evening, and
+ * Every six hours, not every start. The player is started for a single search as often as for an evening, and
  * GitHub answers sixty questions an hour from an address with no account -- shared with everything else on
  * the same connection. When the last check was is kept in this program's own folder.
  */
@@ -131,7 +132,7 @@ class CliUpdates(
 
     /**
      * The check nobody asked for, made a little after the start so it does not compete with it, and only
-     * when it is switched on and a day has passed since the last one. A copy that can install the update
+     * when it is switched on and six hours have passed since the last one. A copy that can install the update
      * does, with no prompt; one that cannot says where to get it. [tell] hears whatever is worth hearing --
      * nothing at all when there is nothing new -- and a failure never reaches anything but [tell].
      */
@@ -147,6 +148,23 @@ class CliUpdates(
             if (result !is Result.UpToDate) runCatching { tell(result) }
         }
     }
+
+    /**
+     * [automatically], for as long as [scope] lasts: a player left open for days finds an update as soon as one that is
+     * started anew. The same version is told of once.
+     */
+    fun keepLooking(scope: CoroutineScope, switchedOn: () -> Boolean, after: Duration = 20.seconds, every: Duration = 15.minutes, tell: (Result) -> Unit): Job =
+        scope.launch(Dispatchers.IO) {
+            var told: Version? = null
+            while (true) {
+                automatically(this, switchedOn(), after) { result ->
+                    val version = (result as? Result.Installed)?.version ?: (result as? Result.Available)?.update?.version
+                    if (version == null || version != told) tell(result)
+                    told = version ?: told
+                }?.join()
+                delay(every)
+            }
+        }
 
     /** Why automatic updating is off, or null when it is on. */
     fun automaticOffBecause(switchedOn: Boolean): String? = when {
@@ -197,7 +215,7 @@ class CliUpdates(
  */
 class UpdateRecord(
     private val file: Path? = AppDirectories.resolve("update.json"),
-    private val interval: Duration = 24.hours,
+    private val interval: Duration = 6.hours,
 ) {
     @Serializable
     private data class Stored(val lastChecked: Long = 0)
@@ -208,7 +226,7 @@ class UpdateRecord(
     }.getOrNull()
 
     /**
-     * Whether a day has passed since the last check. A last check in the future means the clock was moved
+     * Whether six hours have passed since the last check. A last check in the future means the clock was moved
      * back, and is no reason to stop checking until it catches up.
      */
     fun due(now: Long): Boolean {

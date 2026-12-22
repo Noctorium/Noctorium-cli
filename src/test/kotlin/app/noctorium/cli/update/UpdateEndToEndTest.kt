@@ -377,13 +377,13 @@ class UpdateEndToEndTest {
     }
 
     @Test
-    fun `the check is recorded, and the next is not due for a day`() {
+    fun `the check is recorded, and the next is not due for six hours`() {
         publish()
         val record = UpdateRecord(here.resolve("update.json"))
         assertTrue(record.due(1_800_000_000_000))
         runBlocking { updates(installedCopy(), current = "0.9.2").run(install = true) }
         assertNotNull(record.lastChecked())
-        assertFalse(record.due(1_800_000_000_000 + 23 * 3_600_000L))
-        assertTrue(record.due(1_800_000_000_000 + 24 * 3_600_000L))
+        assertFalse(record.due(1_800_000_000_000 + 5 * 3_600_000L))
+        assertTrue(record.due(1_800_000_000_000 + 6 * 3_600_000L))
     }
 }

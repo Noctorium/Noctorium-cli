@@ -53,20 +53,20 @@ class SettingsUpdatesTest {
         state.setUpdateCheckOnLaunch(true)
         val check = assertNotNull(action("Check for updates"))
         assertEquals(app.noctorium.cli.cliVersion, check.value)
-        val daily = assertNotNull(action("Look for updates once a day"), "an unmanaged copy offered to update itself")
+        val daily = assertNotNull(action("Look for updates automatically"), "an unmanaged copy offered to update itself")
         assertTrue(daily.value == "On" || daily.value!!.startsWith("Off: "), daily.value)
         assertTrue(Settings.rows(tui).filterIsInstance<Row.Note>().any { "build" in it.text }, "nothing said how to update a build")
 
         if (daily.value == "On") {
             daily.step!!.invoke(1)
             assertEquals(false, state.settings.value.preferences.updates.checkOnLaunch)
-            assertEquals("Off", action("Look for updates once a day")!!.value)
+            assertEquals("Off", action("Look for updates automatically")!!.value)
         }
     }
 
     @Test
     fun `the terminal's AppState does not ask GitHub at launch`() {
-        // CliUpdates does that, once a day, for the commands that stay open; AppState would ask every start.
+        // CliUpdates does that, every six hours, for the commands that stay open; AppState would ask every start.
         assertEquals(false, state.updates.value.checking)
         Thread.sleep(300)
         assertEquals(null, state.updates.value.available)

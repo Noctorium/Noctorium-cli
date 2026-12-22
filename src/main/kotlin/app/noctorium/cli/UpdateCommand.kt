@@ -9,7 +9,7 @@ import java.io.PrintStream
  * `noctorium update`: the check, the download, the checksum and the install, said out loud as they happen.
  * `noctorium update --check` stops after the first.
  *
- * The same [CliUpdates] the player uses on its own once a day, so asking by hand is never a different road
+ * The same [CliUpdates] the player uses on its own every six hours, so asking by hand is never a different road
  * from the automatic one -- and it counts as that day's check.
  */
 object UpdateCommand {
