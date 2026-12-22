@@ -344,10 +344,8 @@ class PlayerChoicesWebTest {
         assertEquals(404, ask("..%2Fweb%2Findex.html").statusCode())
     }
 
-    @Test
-    fun `a page that shows a visualiser is sent the computer's frames, and the player measures only while one does`() {
-        val player = WebPlayer(state, CliWebHost(parts), engine).also { web = it }
-        assertNull(player.start(preferredPort = 20_000 + (System.nanoTime() % 20_000).toInt(), network = false))
+    /** A page connected to [player], and everything it is told. */
+    private fun page(player: WebPlayer): Pair<WebSocket, LinkedBlockingQueue<JsonObject>> {
         val port = URI(player.localAddress!!).port
         val received = LinkedBlockingQueue<JsonObject>()
         val socket = HttpClient.newHttpClient().newWebSocketBuilder()
@@ -367,6 +365,31 @@ class PlayerChoicesWebTest {
                     }
                 },
             ).get(10, TimeUnit.SECONDS)
+        return socket to received
+    }
+
+    @Test
+    fun `a message is passed to the pages once, whatever else in the library changes while it stands`() {
+        val player = WebPlayer(state, CliWebHost(parts), engine).also { web = it }
+        assertNull(player.start(preferredPort = 20_000 + (System.nanoTime() % 20_000).toInt(), network = false))
+        val (_, received) = page(player)
+        val made = state.createPlaylist("First")!!
+        state.renamePlaylist(made.id, "Renamed")
+        waitFor { received.any { it.string("kind") == "notice" && "Renamed" in it.string("text").orEmpty() } }
+        // Longer than the same message is held back for.
+        Thread.sleep(1_700)
+        val before = received.count { it.string("kind") == "part" && it.string("name") == "library" }
+        state.createPlaylist("Second")
+        waitFor { received.count { it.string("kind") == "part" && it.string("name") == "library" } > before }
+        Thread.sleep(300)
+        assertEquals(1, received.count { it.string("kind") == "notice" && "Renamed" in it.string("text").orEmpty() })
+    }
+
+    @Test
+    fun `a page that shows a visualiser is sent the computer's frames, and the player measures only while one does`() {
+        val player = WebPlayer(state, CliWebHost(parts), engine).also { web = it }
+        assertNull(player.start(preferredPort = 20_000 + (System.nanoTime() % 20_000).toInt(), network = false))
+        val (socket, received) = page(player)
         fun next(what: (JsonObject) -> Boolean): JsonObject {
             val until = System.currentTimeMillis() + 10_000
             while (System.currentTimeMillis() < until) {
