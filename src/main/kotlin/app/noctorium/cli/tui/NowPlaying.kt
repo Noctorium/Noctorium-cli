@@ -75,7 +75,7 @@ object NowPlaying {
         val top = y + 1
         if (tui.preferences.coverArt) {
             if (!sound(tui, canvas, left, top, coverCols, coverRows)) {
-                tui.art.draw(canvas, tui.art.get(track.artworkUrl), left, top, coverCols, coverRows, p.card, p.faint, round = round(tui))
+                tui.art.draw(canvas, tui.art.get(track.artworkUrl, coverCols), left, top, coverCols, coverRows, p.card, p.faint, round = round(tui))
             }
             if (p.skinned) Skin.frame(canvas, p, left, top, coverCols, coverRows)
         }
@@ -175,7 +175,7 @@ object NowPlaying {
         val cols = rows * 2
         var row = y + ((h - rows - under) / 2).coerceAtLeast(1)
         if (!sound(tui, canvas, x + (w - cols) / 2, row, cols, rows)) {
-            tui.art.draw(canvas, tui.art.get(track.artworkUrl), x + (w - cols) / 2, row, cols, rows, p.card, p.faint, round = round(tui))
+            tui.art.draw(canvas, tui.art.get(track.artworkUrl, cols), x + (w - cols) / 2, row, cols, rows, p.card, p.faint, round = round(tui))
         }
         if (p.skinned) Skin.frame(canvas, p, x + (w - cols) / 2, row, cols, rows)
         row += rows + 1

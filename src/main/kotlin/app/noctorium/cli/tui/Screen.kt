@@ -25,6 +25,14 @@ class Screen : AutoCloseable {
     private var saved: org.jline.terminal.Attributes? = null
     private var last: Canvas? = null
     private val decoder = KeyDecoder()
+
+    /** How this terminal shows pictures, or null where it does not: asked when it is taken over. */
+    var graphics: Graphics? = null
+        private set
+
+    /** The pictures on the terminal now, each by the number it was sent with. */
+    private var shown = emptyMap<Picture, Int>()
+    private var numbers = 0
     private val queued = ArrayDeque<Input>()
 
     @Volatile
@@ -53,6 +61,23 @@ class Screen : AutoCloseable {
         // Alternate screen, hidden cursor, wheel and clicks reported, in the SGR form where it is understood.
         raw("\u001b[?1049h\u001b[?25l\u001b[?1000h\u001b[?1006h\u001b[2J")
         flush()
+        graphics = runCatching(::askForGraphics).getOrNull()
+    }
+
+    /** Asks the terminal whether it shows pictures. Every terminal answers the last question, and one that does not is given up on. */
+    private fun askForGraphics(): Graphics? {
+        if (!interactive) return null
+        raw(Graphics.QUESTIONS)
+        flush()
+        val answers = StringBuilder()
+        val until = System.currentTimeMillis() + ANSWER_MS
+        while (!Graphics.answered(answers)) {
+            val left = until - System.currentTimeMillis()
+            if (left <= 0) break
+            val c = reader.read(left)
+            if (c >= 0) answers.append(c.toChar()) else if (c != NonBlockingReader.READ_EXPIRED) break
+        }
+        return Graphics.from(answers)
     }
 
     override fun close() {
@@ -99,8 +124,37 @@ class Screen : AutoCloseable {
     /** Sends [canvas] to the terminal, cell by cell where it differs from what is already there. */
     fun draw(canvas: Canvas) {
         val previous = last?.takeIf { it.width == canvas.width && it.height == canvas.height }
+        writer.write(frame(canvas, previous))
+        writer.flush()
+        last = canvas
+    }
+
+    /**
+     * What turns [previous], on the terminal now, into [canvas]. A picture is sent once, and stays for as long as it is
+     * the same one in the same place: sending it again with every move of the seek bar would make it flicker. The cells
+     * under one are left alone, and written again once it is gone, which is what takes it away.
+     */
+    internal fun frame(canvas: Canvas, previous: Canvas?, graphics: Graphics? = this.graphics): String {
         val out = StringBuilder(canvas.width * canvas.height / 2)
-        if (previous == null) out.append("\u001b[0m\u001b[2J")
+        if (previous == null) {
+            out.append("\u001b[0m\u001b[2J")
+            shown.values.forEach { out.append(graphics?.remove(it).orEmpty()) }
+            shown = emptyMap()
+        }
+        val before = shown
+        val now = LinkedHashMap<Picture, Int>()
+        val fresh = mutableListOf<Picture>()
+        if (graphics != null) for (picture in canvas.whole()) {
+            val there = before.entries.firstOrNull { it.key.same(picture) }
+            if (there != null) now[there.key] = there.value else { now[picture] = ++numbers; fresh += picture }
+        }
+        before.filterKeys { it !in now }.values.forEach { out.append(graphics?.remove(it).orEmpty()) }
+        // The picture over each cell, now and before.
+        fun cover(pictures: Set<Picture>) = arrayOfNulls<Picture>(canvas.width * canvas.height).also { cells ->
+            for (picture in pictures) for (y in picture.y until picture.y + picture.h) cells.fill(picture, y * canvas.width + picture.x, y * canvas.width + picture.x + picture.w)
+        }
+        val over = if (now.isEmpty()) null else cover(now.keys)
+        val under = if (before.isEmpty()) null else cover(before.keys)
         var lastFg = Int.MIN_VALUE
         var lastBg = Int.MIN_VALUE
         var lastStyle = -1
@@ -109,9 +163,12 @@ class Screen : AutoCloseable {
         for (y in 0 until canvas.height) {
             for (x in 0 until canvas.width) {
                 val i = y * canvas.width + x
-                val t = canvas.text[i] ?: " "
+                val picture = over?.get(i)
+                // Under a new picture the cell is emptied first; under one that is there already it is left alone.
+                if (picture != null && under?.get(i) === picture) continue
+                val t = if (picture != null) " " else canvas.text[i] ?: " "
                 if (t.isEmpty()) continue
-                if (previous != null &&
+                if (previous != null && picture == null && under?.get(i) == null &&
                     previous.text[i] == canvas.text[i] && previous.fg[i] == canvas.fg[i] &&
                     previous.bg[i] == canvas.bg[i] && previous.style[i] == canvas.style[i] &&
                     // A wide character two cells on may have been replaced by narrow ones: redraw its tail.
@@ -119,8 +176,8 @@ class Screen : AutoCloseable {
                 ) continue
                 if (cursorX != x || cursorY != y) out.append("\u001b[").append(y + 1).append(';').append(x + 1).append('H')
                 val f = canvas.fg[i]
-                val b = canvas.bg[i]
-                val s = canvas.style[i]
+                val b = picture?.behind ?: canvas.bg[i]
+                val s = if (picture != null) 0 else canvas.style[i]
                 if (f != lastFg || b != lastBg || s != lastStyle) {
                     out.append("\u001b[0")
                     if (s and BOLD != 0) out.append(";1")
@@ -139,9 +196,12 @@ class Screen : AutoCloseable {
             }
         }
         out.append("\u001b[0m")
-        writer.write(out.toString())
-        writer.flush()
-        last = canvas
+        for (picture in fresh) {
+            out.append("\u001b[").append(picture.y + 1).append(';').append(picture.x + 1).append('H')
+            out.append(graphics!!.encode(picture, now.getValue(picture), atFoot = picture.y + picture.h >= canvas.height))
+        }
+        shown = now
+        return out.toString()
     }
 
     /** Forgets what is on the terminal, so the next frame is sent whole: after something else wrote to it. */
@@ -165,6 +225,9 @@ class Screen : AutoCloseable {
     }
 
     companion object {
+        /** How long the terminal has to say what it can show; over ssh the answer takes a moment. */
+        private const val ANSWER_MS = 700L
+
         /** The levels each channel of xterm's 6x6x6 cube is at. */
         private val CUBE = intArrayOf(0, 95, 135, 175, 215, 255)
 

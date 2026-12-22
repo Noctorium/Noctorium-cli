@@ -89,7 +89,7 @@ class Tui(
     /** The pages in the listener's order: see [pagesInOrder]. */
     internal val pages: List<Page> get() = pagesInOrder(state.settings.value.preferences.sidebar.order)
     internal val lists = mutableMapOf<String, ListState>()
-    internal val listView = ListView({ palette }, state, { glyphs })
+    internal val listView = ListView({ palette }, state, { glyphs }, { art.takeIf { it.graphics != null && preferences.listCovers } })
     internal var overlays = ArrayDeque<Overlay>()
     private val toasts = ArrayDeque<Toast>()
     internal var running = true
@@ -306,6 +306,8 @@ class Tui(
     /** One frame, [w] by [h], drawn into a canvas and not yet sent anywhere: the tests look at these. */
     internal fun frame(w: Int, h: Int): Canvas {
         val playing = state.playback.value.track
+        art.graphics = screen.graphics.takeIf { preferences.pictures == TuiPictures.AUTOMATIC && preferences.coverArt }
+        art.quadrants = preferences.pictures != TuiPictures.CLASSIC_BLOCKS
         val cover = art.get(playing?.artworkUrl)
         palette = Palette.from(state.settings.value.preferences, cover?.accent, preferences.terminalBackground)
         val p = palette

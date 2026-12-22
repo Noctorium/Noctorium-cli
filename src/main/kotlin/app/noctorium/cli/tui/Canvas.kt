@@ -26,6 +26,27 @@ class Canvas(val width: Int, val height: Int) {
     val bg = IntArray(width * height) { DEFAULT }
     val style = IntArray(width * height)
 
+    /** The covers on this frame, over the blocks drawn for them, and which of them each cell belongs to: 0 for none. */
+    val pictures = mutableListOf<Picture>()
+    private val owner = IntArray(width * height)
+
+    /** Notes that [picture] goes over the cells just drawn. Anything written into one of them later takes that cell back. */
+    fun picture(picture: Picture) {
+        pictures += picture
+        for (row in picture.y until picture.y + picture.h) for (column in picture.x until picture.x + picture.w) {
+            if (visible(column, row)) owner[row * width + column] = pictures.size
+        }
+    }
+
+    /** The covers nothing is over: one that is partly covered, or cut off by its panel, stays the blocks it is. */
+    fun whole(): List<Picture> = pictures.filterIndexed { index, picture ->
+        picture.x >= 0 && picture.y >= 0 && picture.x + picture.w <= width && picture.y + picture.h <= height &&
+            (picture.y until picture.y + picture.h).all { row -> (picture.x until picture.x + picture.w).all { owner[row * width + it] == index + 1 } }
+    }
+
+    /** What is behind [x], [y], or the nearest cell there is to it. */
+    fun background(x: Int, y: Int): Rgb = bg[y.coerceIn(0, height - 1) * width + x.coerceIn(0, width - 1)]
+
     /** A region writes are confined to, so a long line in one panel never lands in the next. */
     private var clipLeft = 0
     private var clipTop = 0
@@ -37,6 +58,8 @@ class Canvas(val width: Int, val height: Int) {
         fg.fill(foreground)
         bg.fill(background)
         style.fill(0)
+        pictures.clear()
+        owner.fill(0)
     }
 
     inline fun <T> clipped(x: Int, y: Int, w: Int, h: Int, block: () -> T): T {
@@ -71,6 +94,7 @@ class Canvas(val width: Int, val height: Int) {
         if (foreground != DEFAULT) fg[i] = foreground
         if (background != null) bg[i] = background
         style[i] = attributes
+        owner[i] = 0
     }
 
     fun fill(x: Int, y: Int, w: Int, h: Int, background: Rgb, char: String = " ", foreground: Rgb = DEFAULT) {
@@ -81,13 +105,16 @@ class Canvas(val width: Int, val height: Int) {
             bg[i] = background
             if (foreground != DEFAULT) fg[i] = foreground
             style[i] = 0
+            owner[i] = 0
         }
     }
 
     /** Paints a background behind whatever is already written, leaving the characters alone. */
     fun tint(x: Int, y: Int, w: Int, h: Int, background: Rgb) {
         for (row in y until y + h) for (column in x until x + w) {
-            if (visible(column, row)) bg[row * width + column] = background
+            if (!visible(column, row)) continue
+            bg[row * width + column] = background
+            owner[row * width + column] = 0
         }
     }
 

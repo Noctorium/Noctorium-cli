@@ -90,11 +90,11 @@ object PlaylistLayout {
         val left = x + (w - coverCols) / 2
         if (p.skinned) {
             canvas.write(x, y, "Cover", Skin.text(p), null, BOLD)
-            tui.art.draw(canvas, tui.art.get(track?.artworkUrl), left, y + 2, coverCols, rows, Skin.window(p), Skin.greyText(p))
+            tui.art.draw(canvas, tui.art.get(track?.artworkUrl, coverCols), left, y + 2, coverCols, rows, Skin.window(p), Skin.greyText(p))
             Skin.frame(canvas, p, left, y + 2, coverCols, rows)
         } else {
             canvas.box(x, y - 1, w, rows + 4, p.line, null, "Cover", p.subtext)
-            tui.art.draw(canvas, tui.art.get(track?.artworkUrl), left, y + 1, coverCols, rows, p.card, p.faint)
+            tui.art.draw(canvas, tui.art.get(track?.artworkUrl, coverCols), left, y + 1, coverCols, rows, p.card, p.faint)
         }
     }
 

@@ -411,10 +411,31 @@ object Settings {
         )
         add(Row.Action("Time on the right", value = preferences.timeDisplay.displayName, step = { by -> state.setTimeDisplay(cycle(TimeDisplay.entries, preferences.timeDisplay, by)) }, id = "timeDisplay"))
         add(
-            Row.Action("Covers", value = if (tui.preferences.coverArt) "Shown" else "Hidden", step = {
-                tui.preferences.coverArt = !tui.preferences.coverArt
-                tui.preferences.save()
-            }, id = "covers"),
+            Row.Action(
+                "Covers",
+                value = if (tui.preferences.coverArt) tui.preferences.pictures.displayName else "Hidden",
+                detail = if (tui.preferences.coverArt) tui.preferences.pictures.description else null,
+                step = { by ->
+                    val choices = TuiPictures.entries + null
+                    val next = cycle(choices, tui.preferences.pictures.takeIf { tui.preferences.coverArt }, by)
+                    tui.preferences.coverArt = next != null
+                    next?.let { tui.preferences.pictures = it }
+                    tui.preferences.save()
+                },
+                id = "covers",
+            ),
+        )
+        add(
+            Row.Action(
+                "Covers in lists",
+                value = if (tui.preferences.listCovers) "Shown" else "Hidden",
+                detail = if (tui.screen.graphics == null) "Only where the terminal shows real pictures, which this one does not" else "A small cover beside each song",
+                step = {
+                    tui.preferences.listCovers = !tui.preferences.listCovers
+                    tui.preferences.save()
+                },
+                id = "listCovers",
+            ),
         )
         // The Windows themes are slabs of their own grey or beige, and keep it whichever this says: see Palette.
         val background = when {

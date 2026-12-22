@@ -87,7 +87,8 @@ class KeyDecoder {
             return mouse(parts[0], parts[1] - 1, parts[2] - 1, release = s[end] == 'm')
         }
         val last = s.last()
-        if (last !in '@'..'~') return if (s.length > 16) reset() else null
+        // Longer than any key: a terminal's late answer to what it was asked at the start (Graphics.QUESTIONS).
+        if (last !in '@'..'~') return if (s.length > 64) reset() else null
         pending.clear()
         val body = s.substring(2, s.length - 1)
         val numbers = body.split(';').map { it.toIntOrNull() }

@@ -185,7 +185,7 @@ fun formatTime(ms: Long?): String {
 }
 
 /** Draws a list of rows into a box and keeps hit-testing information for the mouse. */
-class ListView(private val palette: () -> Palette, private val state: AppState, private val glyphs: () -> Glyphs = { Glyphs.STANDARD }) {
+class ListView(private val palette: () -> Palette, private val state: AppState, private val glyphs: () -> Glyphs = { Glyphs.STANDARD }, /** Draws the small covers, where there are to be any. */ private val art: () -> Art? = { null }) {
     /** Which row each screen line showed last frame, for clicks. */
     val lines = mutableMapOf<Int, Int>()
     var top = 0
@@ -290,7 +290,11 @@ class ListView(private val palette: () -> Palette, private val state: AppState, 
         val numberWidth = if (row.number != null) 4 else 0
         row.number?.let { canvas.write(x + 3, y, it.toString().padStart(3), p.faint, background) }
         val right = 16
-        val textX = x + 3 + numberWidth + (if (numberWidth > 0) 1 else 0)
+        val coverX = x + 3 + numberWidth + (if (numberWidth > 0) 1 else 0)
+        // Two cells by one, which is square; not where it would take room the title needs.
+        val art = art()?.takeIf { w >= 60 }
+        art?.get(track.artworkUrl, cells = 2)?.let { art.draw(canvas, it, coverX, y, 2, 1, p.card, p.faint) }
+        val textX = coverX + if (art != null) 3 else 0
         val room = (w - (textX - x) - right).coerceAtLeast(8)
         val titleRoom = if (room > 40) room * 58 / 100 else room
         val written = canvas.write(textX, y, track.title, titleColour, background, if (playing) BOLD else 0, max = titleRoom)

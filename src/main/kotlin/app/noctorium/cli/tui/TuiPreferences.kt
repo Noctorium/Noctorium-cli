@@ -13,8 +13,12 @@ import java.nio.file.Files
 class TuiPreferences(
     /** Leave the page the terminal's own colour, for a terminal with a background chosen on purpose. */
     var terminalBackground: Boolean = false,
-    /** Draw covers in half blocks. Off for a terminal whose font makes them look like noise. */
+    /** Draw covers at all. Off for a terminal whose font makes them look like noise. */
     var coverArt: Boolean = true,
+    /** How covers are drawn, when they are. */
+    var pictures: TuiPictures = TuiPictures.AUTOMATIC,
+    /** Small covers beside the songs of a list, where the terminal shows real pictures: in blocks one is two smudges. */
+    var listCovers: Boolean = true,
     /**
      * The keys the listener changed, by action name: only the changes, so the rest keep their defaults and a
      * key added in a later version arrives with its own. See [KeyMap].
@@ -113,6 +117,14 @@ enum class TuiNowPlaying(val displayName: String, val description: String) {
         "Playlist",
         "The cover in a panel on the left, the queue as a table with columns and the lyrics in a tab beside it, an info bar with the title large and a visualiser, and a status bar.",
     ),
+}
+
+/** How covers are drawn in the terminal. */
+@Serializable
+enum class TuiPictures(val displayName: String, val description: String) {
+    AUTOMATIC("Automatic", "Real pictures where the terminal can show them, as Windows Terminal can, and sharp blocks where not."),
+    SHARP_BLOCKS("Sharp blocks", "Four pixels to a character, in every terminal."),
+    CLASSIC_BLOCKS("Classic blocks", "Two pixels to a character, as covers used to be: for a font without the smaller blocks."),
 }
 
 /**
