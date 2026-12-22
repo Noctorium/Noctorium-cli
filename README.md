@@ -39,7 +39,7 @@ noctorium web                   the web player, for any browser on your network
   private and deleted there.
 - **Synced lyrics** from eight sources, lit up line by line as they are sung, with the source switched
   right on the lyrics (`[` and `]`).
-- **Covers in the terminal**, drawn in half blocks, and all of Noctorium's twenty-four themes — the Windows 98,
+- **Covers in the terminal**, as real pictures where it can show them (Windows Terminal, kitty, WezTerm, iTerm2, foot) and in blocks where not, and all of Noctorium's twenty-four themes — the Windows 98,
   Noctorium 98 and XP ones drawn as themselves, title bars, bevels, taskbar and all, and the four Glow ones in their
   blacks, their light left to the web player, which draws it — the seek bar in each of
   its twelve styles, and the accent taken from the cover if you like. The player bar is full, one compact row, a
