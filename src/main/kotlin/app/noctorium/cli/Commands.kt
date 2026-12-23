@@ -1184,7 +1184,7 @@ object Commands {
             }
             println()
             println("  ${out.dim("Kept in")}         ${CliHome.own}")
-            println("  ${out.dim("Secrets")}         ${if (parts.credentials.persistent) "the system's keyring" else "memory only (no keyring here)"}")
+            println("  ${out.dim("Secrets")}         ${if (parts.credentials.persistent) "kept for next time, readable only by you" else "memory only"}")
             val updates = parts.updates
             val off = updates.automaticOffBecause(settings.preferences.updates.checkOnLaunch)
             println(

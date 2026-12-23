@@ -192,9 +192,8 @@ In the desktop's data folder, under `cli/` — `%LOCALAPPDATA%\Noctorium\cli` on
 own settings, so the two never write over each other. The queue is kept there between launches, in
 `queue.json`, by the player and `noctorium web`; the other commands leave it alone. mpv and yt-dlp the desktop
 already downloaded are used rather than fetched again. Secrets (Spotify, Last.fm, Libre.fm, Apple
-Music's token, a Tidal app and its sign-in) go to DPAPI on Windows, the Keychain on a Mac and the desktop
-keyring through `secret-tool` on Linux; on a machine with no keyring they are kept for the session only, never
-written to a file.
+Music's token, a Tidal app and its sign-in) go to DPAPI on Windows, the Keychain on a Mac and, on
+Linux, a file only you can read.
 
 ## Building
 
