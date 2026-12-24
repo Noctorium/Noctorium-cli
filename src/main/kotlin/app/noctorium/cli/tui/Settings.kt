@@ -1092,7 +1092,7 @@ object Settings {
                 add(Row.Note(room.members.joinToString { if (it.host) "${it.name} (host)" else it.name }))
                 if (together.isHost) {
                     add(Row.Action("Controls", value = if (room.room.everyone) "Everyone" else "Only you", run = { state.setRoomForEveryone(!room.room.everyone) }))
-                    add(Row.Action("Party", value = if (room.room.party) "On" else "Off", hint = "Guests add songs from their phone's browser", run = { state.setRoomParty(!room.room.party) }))
+                    add(Row.Action("Party", value = if (room.room.party) "On" else "Off", hint = "Friends with a Noctorium account add songs from their phone's browser", run = { state.setRoomParty(!room.room.party) }))
                 }
                 together.partyLink?.let { link ->
                     add(
