@@ -255,7 +255,7 @@ object NowPlaying {
         }
         if (!result.synced) {
             // Plain lyrics, centred, scrolled by the wheel and the arrows.
-            val wrapped = result.lines.flatMap { wrap(it.text.ifBlank { "" }, w) }
+            val wrapped = result.lines.flatMap { wrap(it.text.ifBlank { "" }, w) + it.romanised?.let { latin -> wrap(latin, w) }.orEmpty() }
             val offset = (manualOffset ?: 0).coerceIn(0, (wrapped.size - h).coerceAtLeast(0))
             for (row in 0 until h) canvas.writeCentred(x, w, y + row, wrapped.getOrNull(offset + row) ?: break, p.text)
             return
@@ -281,6 +281,9 @@ object NowPlaying {
         } else {
             plain.forEachIndexed { i, line -> canvas.writeCentred(x, w, focusTop + i, line, colour, null, BOLD) }
         }
+        // How it sounds, right under it.
+        val latin = result.lines[focus].romanised?.let { wrap(it, w) }.orEmpty().takeIf { focusTop + focusH + it.size < y + h }.orEmpty()
+        latin.forEachIndexed { i, line -> canvas.writeCentred(x, w, focusTop + focusH + i, line, p.subtext) }
         // The lines before it upwards from a row above, and the ones after it downwards from a row below.
         var above = focusTop - 2
         for (index in focus - 1 downTo 0) {
@@ -291,7 +294,7 @@ object NowPlaying {
             }
             if (above < y) break
         }
-        var below = focusTop + focusH + 1
+        var below = focusTop + focusH + latin.size + 1
         for (index in focus + 1 until result.lines.size) {
             for (piece in wrap(result.lines[index].text, w)) {
                 if (below >= y + h) break
@@ -324,6 +327,7 @@ object NowPlaying {
         val wrapped = mutableListOf<Pair<Int, String>>()
         result.lines.forEachIndexed { index, line ->
             wrap(line.text.ifBlank { "" }, w - 1).forEach { wrapped += index to it }
+            line.romanised?.let { latin -> wrap(latin, w - 1).forEach { wrapped += index to it } }
         }
         val active = if (result.synced) result.lines.indexOfLast { (it.startTimeMs ?: Long.MAX_VALUE) <= position } else -1
         val activeRow = wrapped.indexOfFirst { it.first == active }
