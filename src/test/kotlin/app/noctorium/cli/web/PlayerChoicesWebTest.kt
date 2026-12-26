@@ -386,6 +386,20 @@ class PlayerChoicesWebTest {
     }
 
     @Test
+    fun `with the sound on the computer, a page that connects, claims and plays leaves it there`() {
+        val player = WebPlayer(state, CliWebHost(parts), engine).also { web = it }
+        assertNull(player.start(preferredPort = 20_000 + (System.nanoTime() % 20_000).toInt(), network = false))
+        val (socket, received) = page(player)
+        socket.sendText("""{"kind":"claim"}""", true).get(5, TimeUnit.SECONDS)
+        val track = wireJson.encodeToJsonElement(song(1).wire())
+        socket.sendText("""{"kind":"command","id":7,"command":{"type":"play","track":$track}}""", true).get(5, TimeUnit.SECONDS)
+        waitFor { "play Song 1" in computer.calls }
+        assertEquals(Output.COMPUTER, engine.output.value)
+        assertTrue(received.none { it.string("kind") == "audio" && it.string("command") == "load" }, "the page was given the song to play")
+        socket.sendClose(WebSocket.NORMAL_CLOSURE, "done").get(5, TimeUnit.SECONDS)
+    }
+
+    @Test
     fun `a page that shows a visualiser is sent the computer's frames, and the player measures only while one does`() {
         val player = WebPlayer(state, CliWebHost(parts), engine).also { web = it }
         assertNull(player.start(preferredPort = 20_000 + (System.nanoTime() % 20_000).toInt(), network = false))

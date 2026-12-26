@@ -67,6 +67,7 @@ object Commands {
         |      --shell                     for a desktop window around it (Noctorium Electron, Tauri, GTK):
         |                                  this computer only, no browser, one line "NOCTORIUM_READY <address>"
         |                                  when it is up, and it stops when that window's end of stdin closes
+        |      --computer                  the sound starts on this computer rather than in the browser
         |  noctorium login [youtube|soundcloud]
         |      --from-desktop              copy the sign-in from Noctorium on this computer
         |      --phone                     YouTube Music: scan a code with the phone app
@@ -247,27 +248,37 @@ object Commands {
         }
     }
 
-    private fun web(options: List<String>): Int {
+    internal data class WebOptions(val port: Int, val network: Boolean, val open: Boolean, val shell: Boolean, val computer: Boolean)
+
+    /** What `noctorium web` was given, or null once it has said what is wrong with it. */
+    internal fun webOptions(options: List<String>): WebOptions? {
         var port = 7300
         var network = true
         var open = true
         var shell = false
+        var computer = false
         var i = 0
         while (i < options.size) {
             when (options[i]) {
-                "--port", "-p" -> port = options.getOrNull(++i)?.toIntOrNull() ?: run { System.err.println("--port needs a number"); return 2 }
+                "--port", "-p" -> port = options.getOrNull(++i)?.toIntOrNull() ?: run { System.err.println("--port needs a number"); return null }
                 "--here-only", "--localhost" -> network = false
                 "--no-open" -> open = false
                 "--shell" -> { shell = true; network = false; open = false }
-                else -> { System.err.println("Unknown option ${options[i]}\n\n$usage"); return 2 }
+                "--computer" -> computer = true
+                else -> { System.err.println("Unknown option ${options[i]}\n\n$usage"); return null }
             }
             i++
         }
+        return WebOptions(port, network, open, shell, computer)
+    }
+
+    private fun web(options: List<String>): Int {
+        val (port, network, open, shell, computer) = webOptions(options) ?: return 2
         val parts = parts()
         if (!ensureTools(quiet = false)) return 1
         replaceOldYtDlp()
         runCatching { parts.updates.installer.tidy() }
-        val engine = webEngine(parts, preferBrowser = true)
+        val engine = webEngine(parts, preferBrowser = !computer)
         val state = state(parts, engine, interactive = true)
         val web = WebPlayer(state, CliWebHost(parts), engine)
         val out = Out()

@@ -77,9 +77,10 @@ ever down, the scripts are also at `https://raw.githubusercontent.com/Noctorium/
 beside it — the same lines with that address in place of `https://noctorium.xyz/install`.
 
 Or take the archive from the [latest release](https://github.com/Noctorium/Noctorium-Installer/releases/latest)
-— `noctorium-cli-<version>-windows-x64.zip` or `noctorium-cli-<version>-linux-x64.tar.gz` — and put its
-folder somewhere on your `PATH`. It carries its own Java runtime, so nothing else needs installing except,
-on Linux, mpv from your distribution (`sudo apt install mpv`, `sudo dnf install mpv`, `sudo pacman -S mpv`).
+— `noctorium-cli-<version>-windows-x64.zip` or `noctorium-cli-<version>-linux-x64.tar.gz`,
+or `-linux-arm64.tar.gz` for a Raspberry Pi 4 or 5 with a 64-bit system — and put its folder somewhere on
+your `PATH`. It carries its own Java runtime, so nothing else needs installing except, on Linux, mpv from your
+distribution (`sudo apt install mpv`, `sudo dnf install mpv`, `sudo pacman -S mpv`).
 On a Mac it uses the mpv inside Noctorium.app when that is installed, and fetches its own otherwise.
 yt-dlp is fetched by Noctorium itself and kept current.
 
@@ -178,7 +179,8 @@ of its jobs from something else, and Delete on a changed key in Settings › Key
 `noctorium web` starts a small server on this computer and prints its address, with a key in it, and a QR
 code for your phone. The key is what lets a browser in: anyone on your network can reach the page, only
 someone with the key can use it, so share it like a password. `--here-only` keeps it to this computer,
-`--port` picks another port than 7300.
+`--port` picks another port than 7300. `--computer` starts the sound on this computer rather than in the
+browser, which is then the remote control; the page can still move it either way.
 
 There is no Noctorium server anywhere else involved. The page is this program's own, your sessions stay
 on this computer, and the audio comes through it — which is also why it works at all: YouTube refuses

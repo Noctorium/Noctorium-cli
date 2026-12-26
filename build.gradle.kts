@@ -223,7 +223,7 @@ val packageCli by tasks.registering(Exec::class) {
 val platformName = when {
     isWindows -> "windows-x64"
     isMac -> if (isArm) "macos-arm64" else "macos-x64"
-    else -> "linux-x64"
+    else -> if (isArm) "linux-arm64" else "linux-x64"
 }
 
 val cliArchive by tasks.registering {
