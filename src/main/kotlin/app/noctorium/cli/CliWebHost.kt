@@ -22,7 +22,8 @@ class CliWebHost(private val parts: CliParts) : WebHost {
         parts.bridge.notices = { n ->
             previous(n)
             when (n) {
-                is TerminalBridge.Notice.OpenLink -> listener(WebNotice.OpenLink(n.url))
+                // A browser here has it already; where there is none, as on Noctorium TV OS, the page opens it.
+                is TerminalBridge.Notice.OpenLink -> if (!n.opened) listener(WebNotice.OpenLink(n.url))
                 is TerminalBridge.Notice.Copied -> listener(WebNotice.Copied(n.text))
             }
         }

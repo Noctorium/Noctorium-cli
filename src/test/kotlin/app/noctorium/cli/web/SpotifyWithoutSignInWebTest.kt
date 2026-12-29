@@ -83,6 +83,14 @@ class SpotifyWithoutSignInWebTest {
     private fun JsonObject.text(name: String) = this[name]?.jsonPrimitive?.content
     private fun JsonObject.flag(name: String) = this[name]!!.jsonPrimitive.boolean
 
+    @Test
+    fun `an app of the listener's own is taken for signing in, and taken out again`() {
+        assertNull(run("spotifyApp", "clientId" to " 0123456789abcdef "))
+        assertEquals("0123456789abcdef", spotify().text("app"))
+        assertNull(run("spotifyApp", "clientId" to ""))
+        assertEquals(System.getenv("NOCTORIUM_SPOTIFY_CLIENT_ID").orEmpty(), spotify().text("app"))
+    }
+
     private fun waitForPublic() = waitFor { spotify()["publicPlaylists"]!!.jsonArray.size == 3 }
 
     @Test

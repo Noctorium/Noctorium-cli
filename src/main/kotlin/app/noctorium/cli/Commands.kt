@@ -282,6 +282,10 @@ object Commands {
         val state = state(parts, engine, interactive = true)
         val web = WebPlayer(state, CliWebHost(parts), engine)
         val out = Out()
+        // Before the server starts: it listens too, and passes each on to the listener here.
+        parts.bridge.notices = { notice ->
+            if (notice is TerminalBridge.Notice.OpenLink && !notice.opened) println("  Open: ${notice.url}")
+        }
         val problem = web.start(port, network)
         if (problem != null) {
             System.err.println(problem)
@@ -313,9 +317,6 @@ object Commands {
         println()
         println(out.dim("  The link carries a key; anyone with it can play your music, so share it like a password."))
         println(out.dim("  Ctrl+C stops it."))
-        parts.bridge.notices = { notice ->
-            if (notice is TerminalBridge.Notice.OpenLink && !notice.opened) println("  Open: ${notice.url}")
-        }
         if (open) runCatching { parts.bridge.openUrl(web.localAddress!!) }
         // Every six hours, in the background, as the player does. What it says goes to this terminal and to every
         // open page; nothing it does touches what is playing, and the new copy only takes over after Ctrl+C.

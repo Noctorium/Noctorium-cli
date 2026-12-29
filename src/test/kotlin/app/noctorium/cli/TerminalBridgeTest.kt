@@ -41,6 +41,19 @@ class TerminalBridgeTest {
     }
 
     @Test
+    fun `a page is handed only the links nothing here would open`() {
+        val parts = CliParts()
+        val printed = mutableListOf<TerminalBridge.Notice>()
+        val handed = mutableListOf<app.noctorium.web.WebNotice>()
+        parts.bridge.notices = { printed += it }
+        CliWebHost(parts).watchNotices { handed += it }
+        parts.bridge.notices(TerminalBridge.Notice.OpenLink(page, opened = true))
+        parts.bridge.notices(TerminalBridge.Notice.OpenLink(page, opened = false))
+        assertEquals(listOf<app.noctorium.web.WebNotice>(app.noctorium.web.WebNotice.OpenLink(page)), handed)
+        assertEquals(2, printed.size, "And whoever listened before still hears of both")
+    }
+
+    @Test
     fun `an opener that fails outright is a link nothing opened, not a crash`() {
         val notices = mutableListOf<TerminalBridge.Notice>()
         val bridge = TerminalBridge(osName = "Linux", openOnLinux = { error("No opener could be started") }, launch = { true })
