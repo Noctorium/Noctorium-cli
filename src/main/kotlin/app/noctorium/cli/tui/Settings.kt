@@ -147,6 +147,22 @@ object Settings {
         )
     }
 
+    /** One found already is confirmed, with what it means; otherwise an address is asked for. */
+    private fun askServer(tui: Tui, server: app.noctorium.account.ServerChoice) {
+        val state = tui.state
+        val found = server.found
+        if (found != null) {
+            state.forgetFoundServer()
+            tui.overlays.addLast(
+                Overlay.Notice(found.name, listOf("At ${found.address}.", found.signupsLine, app.noctorium.account.OTHER_SERVER_ABOUT), "Enter to use this server") { state.useServer(found) },
+            )
+            return
+        }
+        val ask = { tui.overlays.addLast(Overlay.Prompt("Another Noctorium server", "Its address, like music.example.com.") { if (it.isNotBlank()) state.findServer(it) }) }
+        if (server.current == null) ask()
+        else tui.overlays.addLast(Overlay.Picker("Server", listOf("Go back to Noctorium's own" to { state.useServer(null) }, "Use another server" to { ask(); Unit })))
+    }
+
     /** The booster's stops for the arrows in Settings: finer where it is quieter, a hundred at a time above 300%. */
     val BOOST_STEPS = listOf(100, 125, 150, 175, 200, 250, 300, 400, 500, 600, 700, 800, 900, 1000)
 
@@ -206,11 +222,29 @@ object Settings {
                 ),
             )
         }
+        val server = state.server.value
+        // Which server the sign-in is to: Noctorium's own, or one somebody else runs.
+        if (account.signedIn) server.current?.let { add(Row.Note("You are on ${it.name}, at ${it.address}.")) }
+        else {
+            add(
+                Row.Action(
+                    "Server",
+                    value = server.problem ?: when {
+                        server.looking -> "Looking…"
+                        server.found != null -> "Found ${server.found!!.name}, at ${server.found!!.address} (Enter to use it)"
+                        else -> server.current?.let { "${it.name}, at ${it.address}" } ?: "Noctorium's own. Enter to use another"
+                    },
+                    tone = if (server.problem != null) Row.Tone.WARN else if (server.found != null || server.current != null) Row.Tone.GOOD else Row.Tone.QUIET,
+                    run = { askServer(tui, server) },
+                    id = "account-server",
+                ),
+            )
+        }
         if (!account.signedIn) {
             val waiting = account.deviceSignIn
             add(
                 Row.Action(
-                    "Sign in with Discord or Telegram",
+                    if (server.current == null) "Sign in with Discord or Telegram" else "Sign in with your browser",
                     value = waiting?.let { "Code ${it.code}, at ${it.url.substringBefore('?')} -- waiting (Enter cancels)" }
                         ?: "In a browser, here or on your phone",
                     tone = if (waiting != null) Row.Tone.GOOD else Row.Tone.QUIET,
@@ -1010,7 +1044,7 @@ object Settings {
         val state = tui.state
         val people = state.people.value
         add(Row.Header("People"))
-        add(Row.Note("You are @${user.username}, ${if (user.private) "private: friends only" else "public"}."))
+        add(Row.Note("You are @${user.username}, ${if (user.private) "private: friends only" else "public"}." + (state.server.value.fullName(user.username!!)?.let { " On other servers: $it." } ?: "")))
         add(
             Row.Action("Find people", value = people.query.ifBlank { "by username or name" }, run = {
                 tui.overlays.addLast(Overlay.Prompt("Find people", "Their username or name.", people.query) { state.searchPeople(it) })

@@ -33,6 +33,10 @@ object SettingsIndex {
             "2fa", "two-step", "two factor", "authenticator", "code", "verify", "otp",
         ),
         entry(
+            "account-server", "Server", Settings.YOU, "Which Noctorium server you sign in to: Noctorium's own, or one somebody else runs.",
+            "another server", "self-hosted", "self host", "own server", "domain", "address",
+        ),
+        entry(
             "account-browser", "Sign in with Discord or Telegram", Settings.YOU, "Sign in to the Noctorium account in a browser, here or on your phone, with a code.",
             "discord", "telegram", "sign in", "log in", "browser", "code",
         ),
