@@ -473,7 +473,7 @@ object PlayerBar {
                 val track = shownTrack(tui)
                 val likes = state.likes.value
                 val liked = track != null && likes.isLiked(track)
-                // Dim where the song's service cannot be liked from here; pressing it still says why, as the key does.
+                // Dim for a file or a station; pressing it still says why, as the key does.
                 Tool(if (liked) g.liked else g.like, pressed = liked, dim = track == null || !likes.supports(track)) { track?.let(tui::like) }
             }
             PlayerButton.LYRICS -> Tool(g.lyrics) {

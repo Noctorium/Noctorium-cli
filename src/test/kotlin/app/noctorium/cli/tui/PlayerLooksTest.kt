@@ -68,6 +68,11 @@ class PlayerLooksTest {
         override fun close() = Unit
     }
 
+    init {
+        // A heart given by one test is kept in Likes, which the next would open on.
+        app.noctorium.settings.SettingsRepository.defaultSettingsPath()?.resolveSibling("playlists.json")?.let(java.nio.file.Files::deleteIfExists)
+    }
+
     private val parts = CliParts()
     private val player = StandIn()
     private val state = BandcampStandIn.state(parts, player)
@@ -180,9 +185,13 @@ class PlayerLooksTest {
         tui.press(Input.Text("5"))
         waitFor { state.settings.value.preferences.playbackSpeed == 1.5f }
         assertTrue("1.5×" in lines(render()).last(), lines(render()).last())
-        // A Bandcamp song cannot be liked from here: the heart is dim, and pressing it says so.
+        // A Bandcamp song has nowhere to be liked but Noctorium's own Likes.
         click(render(), "♡")
-        assertTrue(lines(render()).any { "cannot be liked" in it }, lines(render()).joinToString("\n"))
+        assertTrue(lines(render()).any { "Added to Likes" in it }, lines(render()).joinToString("\n"))
+        waitFor { state.library.value.likes?.trackCount == 1 && state.likes.value.busyKeys.isEmpty() }
+        // And off again: Likes is kept, and the next test opens on it.
+        click(render(), "♥")
+        waitFor { state.library.value.likes?.trackCount == 0 }
         click(render(), "vol")
         assertIs<VolumePanel>(tui.overlays.last())
     }

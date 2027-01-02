@@ -219,7 +219,7 @@ class LaterServicesPagesTest {
         assertTrue(luminance(night.badgeColour(ProviderType.TIDAL)) > .8f)
         assertEquals(0x000000, latte.badgeColour(ProviderType.TIDAL))
         listOf(ProviderType.APPLE_MUSIC, ProviderType.DEEZER, ProviderType.TIDAL).forEach { provider ->
-            assertFalse(provider.keepsLikes, "$provider offers a like that would go nowhere")
+            assertTrue(provider.keepsLikes, "$provider's heart is Noctorium's own")
             assertEquals(ListKind.ALBUM, LaterServicesStandIn.album(provider).kind)
             assertEquals(ListKind.ARTIST, LaterServicesStandIn.artist(provider).kind)
             assertEquals(ListKind.PLAYLIST, LaterServicesStandIn.playlist(provider).kind)

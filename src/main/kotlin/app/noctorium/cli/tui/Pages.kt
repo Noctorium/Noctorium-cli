@@ -5,6 +5,7 @@ import app.noctorium.core.LinkState
 import app.noctorium.core.LinkStatus
 import app.noctorium.core.SearchMode
 import app.noctorium.domain.isLikedCollection
+import app.noctorium.playlists.isLikes
 import app.noctorium.domain.PlaybackOrigin
 import app.noctorium.domain.Playlist
 import app.noctorium.domain.ProviderType
@@ -482,8 +483,10 @@ object Pages {
         library.errorMessage?.let { add(Row.Note(it, Row.Tone.BAD)) }
         // Each service's liked songs first: what is opened most, found first.
         val liked = library.playlists.filter { it.isLikedCollection() }
-        if (liked.isNotEmpty()) {
-            add(Row.Header("Liked", "${liked.size}"))
+        val likes = library.likes
+        if (liked.isNotEmpty() || likes != null) {
+            add(Row.Header("Liked", "${liked.size + if (likes != null) 1 else 0}"))
+            likes?.let { add(Row.LocalItem(it)) }
             liked.forEach { add(Row.PlaylistItem(it)) }
             add(Row.Gap)
         }
@@ -500,9 +503,9 @@ object Pages {
             lists.forEach { add(Row.PlaylistItem(it)) }
             add(Row.Gap)
         }
-        if (library.localPlaylists.isNotEmpty()) {
-            add(Row.Header("On this computer", "${library.localPlaylists.size}"))
-            library.localPlaylists.forEach { add(Row.LocalItem(it)) }
+        if (library.madeHere.isNotEmpty()) {
+            add(Row.Header("On this computer", "${library.madeHere.size}"))
+            library.madeHere.forEach { add(Row.LocalItem(it)) }
             add(Row.Gap)
         }
         if (library.playlists.isEmpty() && library.localPlaylists.isEmpty()) {
@@ -1085,7 +1088,7 @@ object Tracks {
                     tui.toast("Added to ${playlist.title}", Row.Tone.GOOD)
                 })
             }
-            library.localPlaylists.filter { it.smart == null }.forEach { playlist ->
+            library.madeHere.filter { it.smart == null }.forEach { playlist ->
                 add("♪   ${playlist.title}" to {
                     state.addTrackToPlaylist(playlist.id, track)
                     tui.toast("Added to ${playlist.title}", Row.Tone.GOOD)
@@ -1144,7 +1147,12 @@ object Tracks {
         val selected = rows.getOrNull(tui.list(if (tui.libraryOpen) currentKey(tui) else "LIBRARY").selected)
         val local = if (tui.libraryOpen) library.openLocalPlaylist else (selected as? Row.LocalItem)?.playlist
         val service: Playlist? = if (tui.libraryOpen) library.openPlaylist?.takeIf { library.openLocalPlaylist == null } else (selected as? Row.PlaylistItem)?.playlist
-        when (tui.keys.action(key, KeyScope.LIBRARY)) {
+        val action = tui.keys.action(key, KeyScope.LIBRARY)
+        if (local?.isLikes == true && (action == KeyAction.RENAME_PLAYLIST || action == KeyAction.DELETE_PLAYLIST)) {
+            tui.toast("Likes stays as it is: take songs out of it with ${tui.key(KeyAction.LIKE)}", Row.Tone.WARN)
+            return true
+        }
+        when (action) {
             KeyAction.NEW_PLAYLIST -> { newPlaylist(tui, null); return true }
             KeyAction.SHUFFLE_PLAYLIST -> {
                 val playlist = service ?: return false

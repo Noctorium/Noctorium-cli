@@ -7,6 +7,7 @@ import app.noctorium.cli.update.CliUpdates
 import app.noctorium.core.AppState
 import app.noctorium.core.LinkState
 import app.noctorium.core.LinkStatus
+import app.noctorium.domain.ProviderType
 import app.noctorium.domain.Track
 import app.noctorium.playback.AudioAnalysis
 import app.noctorium.playback.PlaybackStatus
@@ -741,15 +742,14 @@ class Tui(
         val likes = state.likes.value
         if (!likes.supports(track)) {
             toast(
-                if (track.provider.keepsLikes) "Sign in to ${track.provider.displayName} in Settings to like its tracks"
-                else "${track.provider.displayName} tracks cannot be liked from Noctorium",
+                if (track.provider == ProviderType.RADIO) "Radio stations cannot be liked" else "Files on this computer cannot be liked",
                 Row.Tone.WARN,
             )
             return
         }
         val was = likes.isLiked(track)
         state.toggleLike(track)
-        toast(if (was) "Removed from your likes" else "Liked on ${track.provider.displayName}", if (was) Row.Tone.NORMAL else Row.Tone.GOOD)
+        toast(if (was) "Removed from your likes" else if (likes.onService(track)) "Liked on ${track.provider.displayName}" else "Added to Likes", if (was) Row.Tone.NORMAL else Row.Tone.GOOD)
     }
 
     internal fun seekBy(deltaMs: Long) {

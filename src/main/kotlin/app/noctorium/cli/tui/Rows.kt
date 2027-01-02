@@ -126,16 +126,10 @@ fun ProviderType.badge(): String = when (this) {
 }
 
 /**
- * Whether a like given to a track from here goes to the listener's account: YouTube's, SoundCloud's,
- * and Spotify's Liked Songs do. Bandcamp has none, and a file on this computer is nobody's.
- * Noctorium does not like songs on Apple Music, Deezer or Tidal yet: one of theirs, once it plays, is the
- * recording it was matched to, and that one's heart works as any other does.
+ * Whether a song has a heart: every service's does, liked there or in Noctorium's own Likes. A file on this
+ * computer and a radio station have none.
  */
-val ProviderType.keepsLikes: Boolean
-    get() = when (this) {
-        ProviderType.YOUTUBE_MUSIC, ProviderType.YOUTUBE_VIDEO, ProviderType.SOUNDCLOUD, ProviderType.SPOTIFY -> true
-        ProviderType.BANDCAMP, ProviderType.APPLE_MUSIC, ProviderType.DEEZER, ProviderType.TIDAL, ProviderType.LOCAL, ProviderType.RADIO -> false
-    }
+val ProviderType.keepsLikes: Boolean get() = this != ProviderType.LOCAL && this != ProviderType.RADIO
 
 /**
  * What a playlist a service listed really is: a whole artist, an album, or a list.
